@@ -15,11 +15,6 @@ pre: " <b> 4.3. </b> "
 - Làm rõ mô hình **Software Factory** (kèm 5 cổng phê duyệt G1–G5), giới hạn của tự động hóa hoàn toàn (*The Dark Factory*) và cách tổ chức **Knowledge Hub** chung trên Git.
 - Rèn luyện **tư duy hệ thống (Systems Thinking)**, thực hành viết **ADR**, mô hình **C4** và **Engineering Judgement** khi kiểm định kết quả do AI tạo ra.
 
-### Danh Sách Diễn Giả
-
-- **Đội ngũ chuyên gia kỹ thuật DurrowJones** - Trình bày Loop Engineering, Context Engineering, Outer Harness, Software Factory (cổng phê duyệt G1–G5), Knowledge Hub & bài tập thực hành
-- **Ban tổ chức AWS Việt Nam & Cộng đồng FCAJ** - Điều phối workshop, các phiên thảo luận nhóm và Q&A
-
 ### Nội Dung Nổi Bật
 
 #### 1. Điểm nghẽn mới của ngành phần mềm & 4 cấp độ AI Coding
@@ -95,5 +90,11 @@ Tham dự buổi workshop **“From Coding Agents towards the Software Factory�
 - Tốc độ sinh code của AI chỉ thật sự có giá trị khi đi kèm **ngữ cảnh chuẩn hóa, môi trường sandbox an toàn và chốt kiểm chứng chặt chẽ**.
 - **Unit test xanh hết vẫn chưa đủ** — kỹ sư vẫn phải nắm chắc Acceptance Criteria, trường hợp biên và tư duy hệ thống để không đánh mất năng lực đánh giá (*Engineering Judgement*).
 - Dù công cụ AI ngày càng mạnh, giá trị cốt lõi vẫn nằm ở con người: *“Code do agent tạo ra, còn tri thức hệ thống là do con người kiến tạo.”*
+
+#### Một số hình ảnh khi tham gia sự kiện
+
+![Phiên mở đầu workshop From Coding Agents towards the Software Factory tại văn phòng AWS](/images/4-EventParticipated/event3-software-factory-stage.jpg)
+
+![Lịch trình Agenda Today của buổi workshop ngày 19/12/2026](/images/4-EventParticipated/event3-workshop-agenda.jpg)
 
 Tổng thể, sự kiện không chỉ giúp tôi hiểu sâu cách chuyển từ lập trình hỗ trợ AI sang mô hình **Software Factory**, mà còn giúp định hình rõ hơn vai trò và trách nhiệm của một kỹ sư Cloud/Software trong kỷ nguyên AI.

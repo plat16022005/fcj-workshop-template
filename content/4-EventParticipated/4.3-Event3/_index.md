@@ -15,11 +15,6 @@ pre: " <b> 4.3. </b> "
 - Explain the **Software Factory** architecture (including 5 approval gates G1–G5), the limits of full automation (*The Dark Factory*), and organizing a shared Git **Knowledge Hub**.
 - Sharpen **systems thinking**, hands-on **ADR** writing, **C4** modeling, and **Engineering Judgement** when validating AI-generated code.
 
-### List of Speakers
-
-- **DurrowJones Engineering Team** - Sharing Loop Engineering, Context Engineering, Outer Harness, Software Factory (G1–G5 gates), Knowledge Hub & live exercises
-- **AWS Vietnam & FCAJ Organizers** - Facilitating the workshop, group trade-off discussions, and ADR / Engineering Judgement exercises
-
 ### Key Highlights
 
 #### 1. The New Bottleneck & 4 Levels of AI Coding
@@ -95,5 +90,11 @@ Attending **“From Coding Agents towards the Software Factory”** on Saturday 
 - Fast code generation only pays off when backed by **curated context, safe sandboxes, and strict verification gates**.
 - **All-green tests are not enough** — engineers must stay sharp on Acceptance Criteria, edge cases, and **Engineering Judgement**.
 - No matter how capable AI tools grow, ownership stays human: *“Agents generate code; humans architect system knowledge.”*
+
+#### Event Photos
+
+![Opening session of From Coding Agents towards the Software Factory at the AWS office](/images/4-EventParticipated/event3-software-factory-stage.jpg)
+
+![Agenda Today slide from the December 19, 2026 workshop](/images/4-EventParticipated/event3-workshop-agenda.jpg)
 
 Overall, the event not only deepened my understanding of transitioning from AI-assisted coding to a **Software Factory**, but also clarified the evolving role and responsibility of a Cloud/Software Engineer in the AI era.

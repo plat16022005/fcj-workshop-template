@@ -26,7 +26,7 @@ chapter: false
 
 &emsp; **Internship Duration:** From 01/10/2026 to 01/01/2027
 
-![Your profile picture](/images/avatar.jpg)
+![Your profile picture](/images/avatar.png)
 
 ### Report Content
 
