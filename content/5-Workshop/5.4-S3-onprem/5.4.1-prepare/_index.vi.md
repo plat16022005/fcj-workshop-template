@@ -1,58 +1,57 @@
 ---
-title : "Chuẩn bị tài nguyên"
-date : 2024-01-01
-weight : 1
-chapter : false
-pre : " <b> 5.4.1 </b> "
+title: "Xác thực, Đăng nhập Google PKCE & Quên mật khẩu OTP"
+date: 2026-12-20
+weight: 1
+chapter: false
+pre: " <b> 5.4.1. </b> "
 ---
 
-Để chuẩn bị cho phần này của workshop, bạn sẽ cần phải:
-+ Triển khai CloudFormation stack
-+ Sửa đổi bảng định tuyến VPC.
+**Zombie Slayer** hỗ trợ hai luồng định danh người chơi mượt mà dựa trên **Amazon Cognito User Pool** (`ap-southeast-1_OTUkSjem8`, gói `ESSENTIALS`) và hàm `AuthFunction` (`src/auth.mjs`).
 
-Các thành phần này hoạt động cùng nhau để mô phỏng DNS forwarding và name resolution.
+## 1. Các Endpoint Xác thực
 
-#### Triển khai CloudFormation stack
+| Method & Route | Chức năng |
+|---|---|
+| `POST /auth/register` | Tạo tài khoản Cognito mới bằng email và mật khẩu |
+| `POST /auth/login` | Đăng nhập qua `ALLOW_USER_PASSWORD_AUTH`, trả về ID/Access/Refresh token |
+| `POST /auth/refresh` | Đổi refresh token lấy cặp JWT mới |
+| `POST /auth/forgot-password` | Gửi mã OTP khôi phục mật khẩu qua email từ Cognito |
+| `POST /auth/confirm-forgot-password` | Xác nhận mã OTP và đặt mật khẩu mới |
+| `GET /auth/oauth-config` | Trả cấu hình Google OAuth, Cognito Hosted UI domain và client ID cho WebGL |
+| `POST /auth/google/exchange` | Đổi Authorization Code + PKCE `code_verifier` lấy JWT của Cognito |
 
-Mẫu CloudFormation sẽ tạo các dịch vụ bổ sung để hỗ trợ mô phỏng môi trường truyền thống:
-+ Một Route 53 Private Hosted Zone lưu trữ các bản ghi Bí danh (Alias records) cho điểm cuối PrivateLink S3
-+ Một Route 53 Inbound Resolver endpoint cho phép "VPC Cloud" giải quyết các yêu cầu resolve DNS gửi đến Private Hosted Zone
-+ Một Route 53 Outbound Resolver endpoint cho phép "VPC On-prem" chuyển tiếp các yêu cầu DNS cho S3 sang "VPC Cloud"
+## 2. Chặn trigger `PreSignUp` cho tài khoản liên kết Google
 
-![route 53 diagram](/images/5-Workshop/5.4-S3-onprem/route53.png)
+Tài khoản đăng ký trực tiếp bằng email được tự động xác nhận để người chơi vào game ngay. Tuy nhiên, khi đăng nhập bằng **Google**, Cognito vẫn gọi cùng hàm `PreSignUp` với `triggerSource` là `PreSignUp_ExternalProvider`. Nếu luôn gán `autoConfirmUser = true`, Cognito sẽ từ chối luồng đăng nhập liên kết.
 
-1. Click link sau để mở [AWS CloudFormation console](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/quickcreate?templateURL=https://s3.amazonaws.com/reinvent-endpoints-builders-session/R53CF.yaml&stackName=PLOnpremSetup). Mẫu yêu cầu sẽ được tải sẵn vào menu. Chấp nhận tất cả mặc định và nhấp vào Tạo stack.
+File `aws-backend/src/preSignup.mjs` xử lý an toàn bằng điều kiện kiểm tra:
 
-![Create stack](/images/5-Workshop/5.4-S3-onprem/create-stack.png)
+```javascript
+export const handler = async (event) => {
+  if (event.triggerSource === "PreSignUp_SignUp") {
+    event.response.autoConfirmUser = true;
+    event.response.autoVerifyEmail = true;
+  }
+  return event;
+};
+```
 
-![Button](/images/5-Workshop/5.4-S3-onprem/create-stack-button.png)
+## 3. Luồng Google OAuth 2.0 + PKCE bằng Popup
 
-Có thể mất vài phút để triển khai stack hoàn tất. Bạn có thể tiếp tục với bước tiếp theo mà không cần đợi quá trình triển khai kết thúc.
+Để giữ trải nghiệm chơi liền mạch mà không phải rời khỏi trang Unity WebGL:
 
-####  Cập nhật bảng định tuyến private on-premise 
+1. Unity gọi `GET /auth/oauth-config` và sinh cặp PKCE `code_verifier` / `code_challenge`.
+2. `Assets/WebGLTemplates/ZombieSlayer/index.html` cung cấp hàm `window.__zsOpenGooglePopup` (gọi qua `GoogleAuthBridge.jslib`), mở cửa sổ popup `500×650` trỏ tới `/oauth2/authorize` của Cognito kèm `identity_provider=Google` và `prompt=select_account` (tự dự phòng bằng redirect nếu trình duyệt chặn popup).
+3. Sau khi người chơi chọn tài khoản Google, trang callback gửi mã `code` về cửa sổ game qua `window.postMessage`.
+4. Unity gửi `{ code, codeVerifier, redirectUri }` lên `POST /auth/google/exchange`, nhận JWT, tải hoặc khởi tạo hồ sơ DynamoDB và chuyển vào menu chính.
 
-Workshop này sử dụng StrongSwan VPN chạy trên EC2 instance để mô phỏng khả năng kết nối giữa trung tâm dữ liệu truyền thống và môi trường cloud AWS. Hầu hết các thành phần bắt buộc đều được cung cấp trước khi bạn bắt đầu. Để hoàn tất cấu hình VPN, bạn sẽ sửa đổi bảng định tuyến "VPC on-prem" để hướng lưu lượng đến cloud đi qua StrongSwan VPN instance.
+## 4. Đăng xuất Cognito ngầm (Silent Logout)
 
-1. Mở Amazon EC2 console 
+Khi người chơi bấm Đăng xuất, `window.__zsSilentCognitoLogout` gọi endpoint `/logout` của Cognito trong một thẻ iframe ẩn để xóa session cookie mà không làm tải lại trang game, giúp lần đăng nhập tiếp theo luôn hiển thị bảng chọn tài khoản Google.
 
-2. Chọn instance tên infra-vpngw-test. Từ Details tab, copy Instance ID và paste vào text editor của bạn để sử dụng ở những bước tiếp theo
+## 5. Quên mật khẩu (OTP)
 
-![ec2 id](/images/5-Workshop/5.4-S3-onprem/ec2-onprem-id.png)
-
-3. Đi đến VPC menu bằng cách gõ "VPC" vào Search box
-
-4. Click vào Route Tables, chọn RT Private On-prem route table, chọn Routes tab, và click Edit Routes.
-
-![rt](/images/5-Workshop/5.4-S3-onprem/rt.png)
-
-5. Click Add route.
-+ Destination: CIDR block của Cloud VPC
-+ Target: ID của infra-vpngw-test instance (bạn đã lưu lại ở bước trên)
-
-![add route](/images/5-Workshop/5.4-S3-onprem/add-route.png)
-
-6. Click Save changes
-
-
-
-
+Người chơi quên mật khẩu sử dụng trực tiếp hộp thoại OTP ngay trong màn `StartGame.unity`:
+1. Nhập email → Unity gọi `POST /auth/forgot-password` (Cognito gửi mã OTP 6 chữ số qua email).
+2. Nhập mã OTP + mật khẩu mới → Unity gọi `POST /auth/confirm-forgot-password`.
+3. Đăng nhập lại ngay bằng mật khẩu mới.

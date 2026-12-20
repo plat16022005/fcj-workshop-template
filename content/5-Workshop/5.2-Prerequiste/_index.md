@@ -1,242 +1,91 @@
 ---
-title : "Prerequiste"
-date : 2024-01-01 
-weight : 2 
-chapter : false
-pre : " <b> 5.2. </b> "
+title: "Prerequisites"
+date: 2026-12-20
+weight: 2
+chapter: false
+pre: " <b> 5.2. </b> "
 ---
 
-#### IAM permissions
-Add the following IAM permission policy to your user account to deploy and cleanup this workshop.
-```
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "VisualEditor0",
-            "Effect": "Allow",
-            "Action": [
-                "cloudformation:*",
-                "cloudwatch:*",
-                "ec2:AcceptTransitGatewayPeeringAttachment",
-                "ec2:AcceptTransitGatewayVpcAttachment",
-                "ec2:AllocateAddress",
-                "ec2:AssociateAddress",
-                "ec2:AssociateIamInstanceProfile",
-                "ec2:AssociateRouteTable",
-                "ec2:AssociateSubnetCidrBlock",
-                "ec2:AssociateTransitGatewayRouteTable",
-                "ec2:AssociateVpcCidrBlock",
-                "ec2:AttachInternetGateway",
-                "ec2:AttachNetworkInterface",
-                "ec2:AttachVolume",
-                "ec2:AttachVpnGateway",
-                "ec2:AuthorizeSecurityGroupEgress",
-                "ec2:AuthorizeSecurityGroupIngress",
-                "ec2:CreateClientVpnEndpoint",
-                "ec2:CreateClientVpnRoute",
-                "ec2:CreateCustomerGateway",
-                "ec2:CreateDhcpOptions",
-                "ec2:CreateFlowLogs",
-                "ec2:CreateInternetGateway",
-                "ec2:CreateLaunchTemplate",
-                "ec2:CreateNetworkAcl",
-                "ec2:CreateNetworkInterface",
-                "ec2:CreateNetworkInterfacePermission",
-                "ec2:CreateRoute",
-                "ec2:CreateRouteTable",
-                "ec2:CreateSecurityGroup",
-                "ec2:CreateSubnet",
-                "ec2:CreateSubnetCidrReservation",
-                "ec2:CreateTags",
-                "ec2:CreateTransitGateway",
-                "ec2:CreateTransitGatewayPeeringAttachment",
-                "ec2:CreateTransitGatewayPrefixListReference",
-                "ec2:CreateTransitGatewayRoute",
-                "ec2:CreateTransitGatewayRouteTable",
-                "ec2:CreateTransitGatewayVpcAttachment",
-                "ec2:CreateVpc",
-                "ec2:CreateVpcEndpoint",
-                "ec2:CreateVpcEndpointConnectionNotification",
-                "ec2:CreateVpcEndpointServiceConfiguration",
-                "ec2:CreateVpnConnection",
-                "ec2:CreateVpnConnectionRoute",
-                "ec2:CreateVpnGateway",
-                "ec2:DeleteCustomerGateway",
-                "ec2:DeleteFlowLogs",
-                "ec2:DeleteInternetGateway",
-                "ec2:DeleteNetworkInterface",
-                "ec2:DeleteNetworkInterfacePermission",
-                "ec2:DeleteRoute",
-                "ec2:DeleteRouteTable",
-                "ec2:DeleteSecurityGroup",
-                "ec2:DeleteSubnet",
-                "ec2:DeleteSubnetCidrReservation",
-                "ec2:DeleteTags",
-                "ec2:DeleteTransitGateway",
-                "ec2:DeleteTransitGatewayPeeringAttachment",
-                "ec2:DeleteTransitGatewayPrefixListReference",
-                "ec2:DeleteTransitGatewayRoute",
-                "ec2:DeleteTransitGatewayRouteTable",
-                "ec2:DeleteTransitGatewayVpcAttachment",
-                "ec2:DeleteVpc",
-                "ec2:DeleteVpcEndpoints",
-                "ec2:DeleteVpcEndpointServiceConfigurations",
-                "ec2:DeleteVpnConnection",
-                "ec2:DeleteVpnConnectionRoute",
-                "ec2:Describe*",
-                "ec2:DetachInternetGateway",
-                "ec2:DisassociateAddress",
-                "ec2:DisassociateRouteTable",
-                "ec2:GetLaunchTemplateData",
-                "ec2:GetTransitGatewayAttachmentPropagations",
-                "ec2:ModifyInstanceAttribute",
-                "ec2:ModifySecurityGroupRules",
-                "ec2:ModifyTransitGatewayVpcAttachment",
-                "ec2:ModifyVpcAttribute",
-                "ec2:ModifyVpcEndpoint",
-                "ec2:ReleaseAddress",
-                "ec2:ReplaceRoute",
-                "ec2:RevokeSecurityGroupEgress",
-                "ec2:RevokeSecurityGroupIngress",
-                "ec2:RunInstances",
-                "ec2:StartInstances",
-                "ec2:StopInstances",
-                "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
-                "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
-                "iam:AddRoleToInstanceProfile",
-                "iam:AttachRolePolicy",
-                "iam:CreateInstanceProfile",
-                "iam:CreatePolicy",
-                "iam:CreateRole",
-                "iam:DeleteInstanceProfile",
-                "iam:DeletePolicy",
-                "iam:DeleteRole",
-                "iam:DeleteRolePolicy",
-                "iam:DetachRolePolicy",
-                "iam:GetInstanceProfile",
-                "iam:GetPolicy",
-                "iam:GetRole",
-                "iam:GetRolePolicy",
-                "iam:ListPolicyVersions",
-                "iam:ListRoles",
-                "iam:PassRole",
-                "iam:PutRolePolicy",
-                "iam:RemoveRoleFromInstanceProfile",
-                "lambda:CreateFunction",
-                "lambda:DeleteFunction",
-                "lambda:DeleteLayerVersion",
-                "lambda:GetFunction",
-                "lambda:GetLayerVersion",
-                "lambda:InvokeFunction",
-                "lambda:PublishLayerVersion",
-                "logs:CreateLogGroup",
-                "logs:DeleteLogGroup",
-                "logs:DescribeLogGroups",
-                "logs:PutRetentionPolicy",
-                "route53:ChangeTagsForResource",
-                "route53:CreateHealthCheck",
-                "route53:CreateHostedZone",
-                "route53:CreateTrafficPolicy",
-                "route53:DeleteHostedZone",
-                "route53:DisassociateVPCFromHostedZone",
-                "route53:GetHostedZone",
-                "route53:ListHostedZones",
-                "route53domains:ListDomains",
-                "route53domains:ListOperations",
-                "route53domains:ListTagsForDomain",
-                "route53resolver:AssociateResolverEndpointIpAddress",
-                "route53resolver:AssociateResolverRule",
-                "route53resolver:CreateResolverEndpoint",
-                "route53resolver:CreateResolverRule",
-                "route53resolver:DeleteResolverEndpoint",
-                "route53resolver:DeleteResolverRule",
-                "route53resolver:DisassociateResolverEndpointIpAddress",
-                "route53resolver:DisassociateResolverRule",
-                "route53resolver:GetResolverEndpoint",
-                "route53resolver:GetResolverRule",
-                "route53resolver:ListResolverEndpointIpAddresses",
-                "route53resolver:ListResolverEndpoints",
-                "route53resolver:ListResolverRuleAssociations",
-                "route53resolver:ListResolverRules",
-                "route53resolver:ListTagsForResource",
-                "route53resolver:UpdateResolverEndpoint",
-                "route53resolver:UpdateResolverRule",
-                "s3:AbortMultipartUpload",
-                "s3:CreateBucket",
-                "s3:DeleteBucket",
-                "s3:DeleteObject",
-                "s3:GetAccountPublicAccessBlock",
-                "s3:GetBucketAcl",
-                "s3:GetBucketOwnershipControls",
-                "s3:GetBucketPolicy",
-                "s3:GetBucketPolicyStatus",
-                "s3:GetBucketPublicAccessBlock",
-                "s3:GetObject",
-                "s3:GetObjectVersion",
-                "s3:GetBucketVersioning",
-                "s3:ListAccessPoints",
-                "s3:ListAccessPointsForObjectLambda",
-                "s3:ListAllMyBuckets",
-                "s3:ListBucket",
-                "s3:ListBucketMultipartUploads",
-                "s3:ListBucketVersions",
-                "s3:ListJobs",
-                "s3:ListMultipartUploadParts",
-                "s3:ListMultiRegionAccessPoints",
-                "s3:ListStorageLensConfigurations",
-                "s3:PutAccountPublicAccessBlock",
-                "s3:PutBucketAcl",
-                "s3:PutBucketPolicy",
-                "s3:PutBucketPublicAccessBlock",
-                "s3:PutObject",
-                "secretsmanager:CreateSecret",
-                "secretsmanager:DeleteSecret",
-                "secretsmanager:DescribeSecret",
-                "secretsmanager:GetSecretValue",
-                "secretsmanager:ListSecrets",
-                "secretsmanager:ListSecretVersionIds",
-                "secretsmanager:PutResourcePolicy",
-                "secretsmanager:TagResource",
-                "secretsmanager:UpdateSecret",
-                "sns:ListTopics",
-                "ssm:DescribeInstanceProperties",
-                "ssm:DescribeSessions",
-                "ssm:GetConnectionStatus",
-                "ssm:GetParameters",
-                "ssm:ListAssociations",
-                "ssm:ResumeSession",
-                "ssm:StartSession",
-                "ssm:TerminateSession"
-            ],
-            "Resource": "*"
-        }
-    ]
-}
+Before deploying the **Zombie Slayer** serverless backend and WebGL frontend to AWS, make sure your workstation and cloud accounts meet the requirements below.
 
+## 1. Required Tools
+
+| Tool | Purpose | Recommended Version |
+|---|---|---|
+| **AWS Account** | Hosts Cognito, API Gateway, Lambda, DynamoDB, S3, CloudFront, Analytics, and Observability | Free Tier eligible |
+| **AWS CLI v2** | Stack inspection, S3 sync, CloudFront invalidations, Cognito branding config | `>= 2.x` |
+| **AWS SAM CLI** | Validates, builds, and deploys `aws-backend/template.yaml` | `>= 1.120` |
+| **Node.js & npm** | Installs AWS SDK v3 dependencies and runs syntax checks (`npm run check`) | `Node.js 20.x` |
+| **Unity Editor** | Opens the Zombie Slayer project and builds WebGL with the custom template | Unity 6 / WebGL Build Support |
+| **PowerShell** | Runs automation scripts (`deploy-webgl.ps1`, `deploy-remote-config.ps1`, `configure-google-auth.ps1`) | Windows PowerShell 5.1+ |
+| **Google Cloud Project** | *(Optional)* Required to enable **Google OAuth 2.0 + PKCE** sign-in | Free OAuth 2.0 Web Client |
+
+## 2. Configure AWS CLI Credentials
+
+Configure your IAM user or IAM Identity Center profile targeting `ap-southeast-1`:
+
+```powershell
+aws configure
+# AWS Access Key ID: <YOUR_ACCESS_KEY_ID>
+# AWS Secret Access Key: <YOUR_SECRET_ACCESS_KEY>
+# Default region name: ap-southeast-1
+# Default output format: json
 ```
 
-#### Provision resources using CloudFormation
+Verify your active identity:
 
-In this lab, we will use **N.Virginia region (us-east-1)**.
+```powershell
+aws sts get-caller-identity
+```
 
-To prepare the workshop environment, deploy this **CloudFormation Template** (click link): [PrivateLinkWorkshop ](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/quickcreate?templateURL=https://s3.us-east-1.amazonaws.com/reinvent-endpoints-builders-session/Nested.yaml&stackName=PLCloudSetup). Accept all of the defaults when deploying the template. 
+## 3. Repository Structure
 
-![create stack](/images/5-Workshop/5.2-Prerequisite/create-stack1.png)
+The project cleanly separates the Unity game client from the AWS serverless backend:
 
-+ Tick 2 acknowledgement boxes
-+ Choose **Create stack**
+```text
+zombie-slayer/
+├── Assets/
+│   ├── Scripts/AWS/                # Unity C# clients (AwsAuthManager, AnalyticsManager, RemoteConfigManager...)
+│   ├── WebGLTemplates/ZombieSlayer/# Custom HTML/JS shell (OAuth popup bridge & silent logout)
+│   └── Plugins/WebGL/              # GoogleAuthBridge.jslib native browser bridge
+├── Build/WebGL/                    # Compiled Unity WebGL output (~54.9 MB for v1.4)
+└── aws-backend/
+    ├── template.yaml               # Master AWS SAM / CloudFormation template (1,307 lines)
+    ├── samconfig.toml              # Saved SAM deploy parameters
+    ├── package.json                # Node.js 20 ESM dependencies (AWS SDK v3)
+    ├── .npmignore                  # Prevents npm pack from recursing into .aws-sam/
+    ├── remote-config/
+    │   └── game-config.json        # Live-ops enemy HP/speed & reward multipliers
+    ├── src/                        # 10 ESM handler modules (11 Lambda functions)
+    │   ├── preSignup.mjs
+    │   ├── auth.mjs
+    │   ├── profile.mjs
+    │   ├── match.mjs
+    │   ├── leaderboard.mjs
+    │   ├── shop.mjs
+    │   ├── quests.mjs
+    │   ├── config.mjs
+    │   ├── scheduler.mjs
+    │   └── analytics.mjs           # Exports ingestHandler & processHandler
+    ├── configure-google-auth.ps1   # Enables Google IdP + optional WAF/alert email
+    ├── deploy-remote-config.ps1    # Uploads game-config.json & invalidates CloudFront
+    └── deploy-webgl.ps1            # Syncs Build/WebGL to S3 & invalidates CloudFront
+```
 
-![create stack](/images/5-Workshop/5.2-Prerequisite/create-stack2.png)
+## 4. Google Cloud Console Setup (Optional for Google Sign-In)
 
-The **ClouddFormation** deployment requires about 15 minutes to complete.
+To allow players to sign in with Google via Amazon Cognito Managed Login:
 
-![complete](/images/5-Workshop/5.2-Prerequisite/complete.png)
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
+2. Configure the **OAuth consent screen** (`External`) with scopes `openid`, `email`, and `profile`.
+3. Create an **OAuth 2.0 Client ID** of type **Web application**:
+   - **Authorized JavaScript origins:**
+     - `https://zombie-slayer-auth-<ACCOUNT_ID>.auth.ap-southeast-1.amazoncognito.com`
+     - `https://<WEBGL_CLOUDFRONT_DOMAIN>`
+   - **Authorized redirect URIs:**
+     - `https://zombie-slayer-auth-<ACCOUNT_ID>.auth.ap-southeast-1.amazoncognito.com/oauth2/idpresponse`
+4. Keep your generated Client ID (`<GOOGLE_CLIENT_ID>`) and Client Secret (`<GOOGLE_CLIENT_SECRET>`) ready to pass to `configure-google-auth.ps1` after deploying the SAM stack.
 
-+ **2 VPCs** have been created
-
-![vpcs](/images/5-Workshop/5.2-Prerequisite/vpcs.png)
-
-+ **3 EC2s** have been created
-
-![EC2](/images/5-Workshop/5.2-Prerequisite/ec2.png)
+{{% notice info %}}
+You can deploy the entire backend **without** Google OAuth first by leaving `GoogleClientId` and `GoogleClientSecret` empty. The `HasGoogleOAuth` CloudFormation condition skips creating `GoogleIdentityProvider` until credentials are supplied.
+{{% /notice %}}

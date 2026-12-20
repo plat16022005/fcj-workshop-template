@@ -1,108 +1,107 @@
 ---
 title: "Bản đề xuất"
-date: 2024-01-01
+date: 2026-10-15
 weight: 2
 chapter: false
 pre: " <b> 2. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
 
-Tại phần này, bạn cần tóm tắt các nội dung trong workshop mà bạn **dự tính** sẽ làm.
+Tại phần này, tôi tóm tắt mục tiêu, kiến trúc và lộ trình thực hiện dự án trong kỳ thực tập **First Cloud AI Journey**.
 
-# IoT Weather Platform for Lab Research  
-## Giải pháp AWS Serverless hợp nhất cho giám sát thời tiết thời gian thực  
+# Zombie Slayer — Nền tảng Game WebGL Serverless trên AWS
+## Giải pháp Backend AWS Serverless hợp nhất cho Game bắn súng sinh tồn 2D
 
-### 1. Tóm tắt điều hành  
-IoT Weather Platform được thiết kế dành cho nhóm *ITea Lab* tại TP. Hồ Chí Minh nhằm nâng cao khả năng thu thập và phân tích dữ liệu thời tiết. Nền tảng hỗ trợ tối đa 5 trạm thời tiết, có khả năng mở rộng lên 10–15 trạm, sử dụng thiết bị biên Raspberry Pi kết hợp cảm biến ESP32 để truyền dữ liệu qua MQTT. Nền tảng tận dụng các dịch vụ AWS Serverless để cung cấp giám sát thời gian thực, phân tích dự đoán và tiết kiệm chi phí, với quyền truy cập giới hạn cho 5 thành viên phòng lab thông qua Amazon Cognito.  
+### 1. Tóm tắt điều hành
+**Zombie Slayer** là tựa game bắn súng sinh tồn 2D phát triển bằng Unity, chạy trực tiếp trên trình duyệt dưới dạng WebGL. Dự án xây dựng một hệ thống backend **100% serverless trên AWS** (`zombie-slayer-backend`, Region `ap-southeast-1`) quản lý hoàn toàn bằng **AWS SAM** để phục vụ xác thực người chơi (email/mật khẩu, Google OAuth 2.0 PKCE, quên mật khẩu OTP), đồng bộ tiến trình, cửa hàng, bảng xếp hạng, nhiệm vụ tự động, chống gian lận phiên đấu, phân tích hành vi người chơi bằng SQL và phân phối game toàn cầu qua CloudFront HTTPS.
 
-### 2. Tuyên bố vấn đề  
-*Vấn đề hiện tại*  
-Các trạm thời tiết hiện tại yêu cầu thu thập dữ liệu thủ công, khó quản lý khi có nhiều trạm. Không có hệ thống tập trung cho dữ liệu hoặc phân tích thời gian thực, và các nền tảng bên thứ ba thường tốn kém và quá phức tạp.  
+### 2. Tuyên bố vấn đề
+*Vấn đề hiện tại*
+Các game indie hoặc đồ án WebGL thường gặp bốn hạn chế lớn khi triển khai lên cloud:
+- Duy trì máy chủ EC2 hoặc database chạy 24/7 tốn kém chi phí khi lưu lượng người chơi không đều.
+- Mã Unity WebGL chạy ngay trong trình duyệt nên nếu cho client tự gọi API cộng vàng hay mở khóa màn thì rất dễ bị gian lận.
+- Thiếu hệ thống xác thực linh hoạt (Google 1 chạm, đổi tài khoản Google, quên mật khẩu OTP) và thiếu cơ chế cân bằng game từ xa không cần rebuild Unity.
+- Không có dữ liệu phân tích hành vi người chơi (tỷ lệ thắng từng màn, thẻ kỹ năng/vũ khí phổ biến) và không có cảnh báo lỗi hay vượt ngân sách.
 
-*Giải pháp*  
-Nền tảng sử dụng AWS IoT Core để tiếp nhận dữ liệu MQTT, AWS Lambda và API Gateway để xử lý, Amazon S3 để lưu trữ (bao gồm data lake), và AWS Glue Crawlers cùng các tác vụ ETL để trích xuất, chuyển đổi, tải dữ liệu từ S3 data lake sang một S3 bucket khác để phân tích. AWS Amplify với Next.js cung cấp giao diện web, và Amazon Cognito đảm bảo quyền truy cập an toàn. Tương tự như Thingsboard và CoreIoT, người dùng có thể đăng ký thiết bị mới và quản lý kết nối, nhưng nền tảng này hoạt động ở quy mô nhỏ hơn và phục vụ mục đích sử dụng nội bộ. Các tính năng chính bao gồm bảng điều khiển thời gian thực, phân tích xu hướng và chi phí vận hành thấp.  
+*Giải pháp*
+Dự án sử dụng **16 dịch vụ AWS đang hoạt động** (kèm tùy chọn **AWS WAFv2**): Amazon Cognito (`ManagedLoginVersion: 2`, Google IdP, OTP), API Gateway HTTP API v2 (JWT Authorizer, throttling), 11 hàm AWS Lambda (Node.js 20 ESM), 5 bảng DynamoDB (`PAY_PER_REQUEST`, 2 GSI, TTL 1 giờ), 3 S3 bucket riêng tư, 2 CloudFront Distribution với OAC (`sigv4`), EventBridge Scheduler, SQS + DLQ, Data Firehose, AWS Glue, Amazon Athena, CloudWatch Dashboard & 6 Alarms, SNS, AWS Budgets, IAM phân quyền tối thiểu và CloudFormation/SAM.
 
-*Lợi ích và hoàn vốn đầu tư (ROI)*  
-Giải pháp tạo nền tảng cơ bản để các thành viên phòng lab phát triển một nền tảng IoT lớn hơn, đồng thời cung cấp nguồn dữ liệu cho những người nghiên cứu AI phục vụ huấn luyện mô hình hoặc phân tích. Nền tảng giảm bớt báo cáo thủ công cho từng trạm thông qua hệ thống tập trung, đơn giản hóa quản lý và bảo trì, đồng thời cải thiện độ tin cậy dữ liệu. Chi phí hàng tháng ước tính 0,66 USD (theo AWS Pricing Calculator), tổng cộng 7,92 USD cho 12 tháng. Tất cả thiết bị IoT đã được trang bị từ hệ thống trạm thời tiết hiện tại, không phát sinh chi phí phát triển thêm. Thời gian hoàn vốn 6–12 tháng nhờ tiết kiệm đáng kể thời gian thao tác thủ công.  
+*Lợi ích và hoàn vốn đầu tư (ROI)*
+Khi không có người chơi, chi phí tính toán và cơ sở dữ liệu tiệm cận **$0**. Thời gian triển khai lại toàn bộ hạ tầng giảm xuống dưới 2 phút nhờ IaC (`template.yaml`), cân bằng game qua Remote Config chỉ mất vài giây mà không cần rebuild WebGL, và ngân sách được kiểm soát chặt bằng cảnh báo AWS Budgets ở ngưỡng $5/tháng.
 
-### 3. Kiến trúc giải pháp  
-Nền tảng áp dụng kiến trúc AWS Serverless để quản lý dữ liệu từ 5 trạm dựa trên Raspberry Pi, có thể mở rộng lên 15 trạm. Dữ liệu được tiếp nhận qua AWS IoT Core, lưu trữ trong S3 data lake và xử lý bởi AWS Glue Crawlers và ETL jobs để chuyển đổi và tải vào một S3 bucket khác cho mục đích phân tích. Lambda và API Gateway xử lý bổ sung, trong khi Amplify với Next.js cung cấp bảng điều khiển được bảo mật bởi Cognito.  
+### 3. Kiến trúc giải pháp
+Toàn bộ lưu lượng từ trình duyệt người chơi được tách rõ thành 3 luồng:
+- **Nội dung tĩnh & Remote Config:** Trình duyệt tải WebGL (`v1.4`) và `game-config.json` qua HTTPS từ 2 CloudFront Distribution kết nối tới 2 S3 bucket riêng tư bằng OAC.
+- **API & Xác thực:** Đăng nhập qua Cognito (email/mật khẩu hoặc popup Google OAuth 2.0 PKCE), gọi các route HTTP API v2 bảo vệ bằng JWT tới 11 hàm Lambda xử lý trên 5 bảng DynamoDB.
+- **Phân tích & Giám sát:** Sự kiện telemetry đi bất đồng bộ qua `SQS (+DLQ) → Lambda → Firehose → S3 (AES-256, 90 ngày) → Glue → Athena`. CloudWatch Dashboard, 6 Alarms và AWS Budgets đẩy cảnh báo về SNS.
 
-![IoT Weather Station Architecture](/images/2-Proposal/edge_architecture.jpeg)
+*Dịch vụ AWS sử dụng*
+- *Amazon Cognito*: Định danh người chơi, JWT, Google OAuth 2.0 và OTP quên mật khẩu.
+- *Amazon API Gateway (HTTP API v2)*: Cổng API HTTPS, JWT Authorizer, CORS và throttling (`40` burst / `20` req/s).
+- *AWS Lambda*: 11 hàm Node.js 20 xử lý auth, hồ sơ, phiên đấu chống hack, cửa hàng, BXH, nhiệm vụ, cấu hình, scheduler và analytics.
+- *Amazon DynamoDB*: 5 bảng `PAY_PER_REQUEST` (`UsersTable`, `UsernamesTable`, `LeaderboardTable` với 2 GSI, `QuestsTable`, `MatchSessionsTable` TTL 1 giờ).
+- *Amazon S3 & CloudFront (OAC)*: Lưu trữ private và phân phối CDN toàn cầu cho WebGL, Remote Config và hồ dữ liệu Analytics.
+- *Amazon EventBridge Scheduler*: Tự động reset nhiệm vụ hằng ngày và thưởng vàng Top 3 hằng tuần.
+- *Amazon SQS (+DLQ), Data Firehose, AWS Glue & Amazon Athena*: Pipeline thu thập và truy vấn SQL hành vi người chơi.
+- *Amazon CloudWatch, SNS, AWS Budgets, IAM & WAFv2 (tùy chọn)*: Giám sát, cảnh báo chi phí, phân quyền tối thiểu và bảo vệ biên.
 
-![IoT Weather Platform Architecture](/images/2-Proposal/platform_architecture.jpeg)
+*Thiết kế thành phần*
+- *Xác thực & Tài khoản*: Hỗ trợ đăng ký tự xác nhận (`PreSignUp_SignUp`), đăng nhập Google popup (`prompt=select_account`) và silent logout.
+- *Chống gian lận*: Gỡ bỏ route cũ `/profile/gold` và `/profile/level`, thay bằng luồng `POST /match/start` → `POST /match/finish` kiểm tra thời gian chơi trên server.
+- *Live Ops*: Cập nhật máu/tốc độ quái, hệ số thưởng qua `game-config.json` không cần build lại game.
+- *Phân tích dữ liệu*: 3 truy vấn SQL lưu sẵn trên Athena (`LevelDifficultyAndWinRate`, `MostPickedSkillAndBuffCards`, `MostUsedWeapons`).
 
-*Dịch vụ AWS sử dụng*  
-- *AWS IoT Core*: Tiếp nhận dữ liệu MQTT từ 5 trạm, mở rộng lên 15.  
-- *AWS Lambda*: Xử lý dữ liệu và kích hoạt Glue jobs (2 hàm).  
-- *Amazon API Gateway*: Giao tiếp với ứng dụng web.  
-- *Amazon S3*: Lưu trữ dữ liệu thô (data lake) và dữ liệu đã xử lý (2 bucket).  
-- *AWS Glue*: Crawlers lập chỉ mục dữ liệu, ETL jobs chuyển đổi và tải dữ liệu.  
-- *AWS Amplify*: Lưu trữ giao diện web Next.js.  
-- *Amazon Cognito*: Quản lý quyền truy cập cho người dùng phòng lab.  
+### 4. Triển khai kỹ thuật
+*Các giai đoạn triển khai*
+1. *Nền tảng Cloud & Thiết kế kiến trúc* (Tháng 10/2026): Học IAM, EC2, S3, CloudFront OAC, VPC, API Gateway, Lambda và DynamoDB; chốt lược đồ 5 bảng dữ liệu.
+2. *Xây dựng Backend IaC & Tính năng cốt lõi* (Tháng 11/2026): Viết `aws-backend/template.yaml` với AWS SAM, triển khai Cognito, Shop, BXH, Nhiệm vụ, EventBridge Scheduler, Remote Config và WebGL hosting.
+3. *Bảo mật nâng cao, Analytics & Vận hành* (Tháng 12/2026): Tích hợp Google OAuth 2.0 PKCE (`ManagedLoginVersion: 2`), OTP quên mật khẩu, Anti-Cheat `MatchFunction`, pipeline SQS/Firehose/Glue/Athena, CloudWatch/SNS/Budgets, phát hành `v1.4` và hoàn thiện báo cáo.
 
-*Thiết kế thành phần*  
-- *Thiết bị biên*: Raspberry Pi thu thập và lọc dữ liệu cảm biến, gửi tới IoT Core.  
-- *Tiếp nhận dữ liệu*: AWS IoT Core nhận tin nhắn MQTT từ thiết bị biên.  
-- *Lưu trữ dữ liệu*: Dữ liệu thô lưu trong S3 data lake; dữ liệu đã xử lý lưu ở một S3 bucket khác.  
-- *Xử lý dữ liệu*: AWS Glue Crawlers lập chỉ mục dữ liệu; ETL jobs chuyển đổi để phân tích.  
-- *Giao diện web*: AWS Amplify lưu trữ ứng dụng Next.js cho bảng điều khiển và phân tích thời gian thực.  
-- *Quản lý người dùng*: Amazon Cognito giới hạn 5 tài khoản hoạt động.  
+*Yêu cầu kỹ thuật*
+- *Client*: Unity (C#, `UnityWebRequest`, WebGL template tùy chỉnh, `GoogleAuthBridge.jslib`).
+- *Backend*: Node.js 20 ESM, AWS SDK v3 modular, AWS SAM CLI, PowerShell scripts (`deploy-webgl.ps1`, `deploy-remote-config.ps1`, `configure-google-auth.ps1`).
+- *An toàn*: Không lưu cứng thông tin nhạy cảm hay OAuth client secret trong mã nguồn; toàn bộ bucket S3 bật Block Public Access.
 
-### 4. Triển khai kỹ thuật  
-*Các giai đoạn triển khai*  
-Dự án gồm 2 phần — thiết lập trạm thời tiết biên và xây dựng nền tảng thời tiết — mỗi phần trải qua 4 giai đoạn:  
-1. *Nghiên cứu và vẽ kiến trúc*: Nghiên cứu Raspberry Pi với cảm biến ESP32 và thiết kế kiến trúc AWS Serverless (1 tháng trước kỳ thực tập).  
-2. *Tính toán chi phí và kiểm tra tính khả thi*: Sử dụng AWS Pricing Calculator để ước tính và điều chỉnh (Tháng 1).  
-3. *Điều chỉnh kiến trúc để tối ưu chi phí/giải pháp*: Tinh chỉnh (ví dụ tối ưu Lambda với Next.js) để đảm bảo hiệu quả (Tháng 2).  
-4. *Phát triển, kiểm thử, triển khai*: Lập trình Raspberry Pi, AWS services với CDK/SDK và ứng dụng Next.js, sau đó kiểm thử và đưa vào vận hành (Tháng 2–3).  
+### 5. Lộ trình & Mốc triển khai
+- *Tháng 1 (01/10 – 30/10/2026)*: Hoàn thành kiến thức AWS Core (IAM, EC2, S3, CloudFront OAC, VPC, API Gateway, Lambda, DynamoDB) và dựng khung thiết kế dự án.
+- *Tháng 2 (02/11 – 27/11/2026)*: Triển khai SAM stack `zombie-slayer-backend`, hoàn thiện Cognito, Shop, BXH, Nhiệm vụ, Scheduler, Remote Config và đưa WebGL lên CloudFront.
+- *Tháng 3 (30/11 – 31/12/2026)*: Hoàn thiện Google OAuth PKCE, OTP, chống hack phiên đấu, pipeline SQS/Firehose/Glue/Athena, CloudWatch/SNS/Budgets, phát hành bản `v1.4`, viết 3 bài Blog và hoàn tất báo cáo FCAJ.
 
-*Yêu cầu kỹ thuật*  
-- *Trạm thời tiết biên*: Cảm biến (nhiệt độ, độ ẩm, lượng mưa, tốc độ gió), vi điều khiển ESP32, Raspberry Pi làm thiết bị biên. Raspberry Pi chạy Raspbian, sử dụng Docker để lọc dữ liệu và gửi 1 MB/ngày/trạm qua MQTT qua Wi-Fi.  
-- *Nền tảng thời tiết*: Kiến thức thực tế về AWS Amplify (lưu trữ Next.js), Lambda (giảm thiểu do Next.js xử lý), AWS Glue (ETL), S3 (2 bucket), IoT Core (gateway và rules), và Cognito (5 người dùng). Sử dụng AWS CDK/SDK để lập trình (ví dụ IoT Core rules tới S3). Next.js giúp giảm tải Lambda cho ứng dụng web fullstack.  
+### 6. Ước tính ngân sách
+Dưới đây là bảng ước tính chi phí triển khai **16 dịch vụ AWS serverless** (`ap-southeast-1`, Singapore) ở hai mức quy mô: **Demo / Đồ án (< 500 MAU, Free Tier)** và **Production quy mô vừa (~10.000 MAU, ~2M API req, ~50 GB WebGL egress, ~200 MB telemetry/tháng sau 12 tháng đầu)**:
 
-### 5. Lộ trình & Mốc triển khai  
-- *Trước thực tập (Tháng 0)*: 1 tháng lên kế hoạch và đánh giá trạm cũ.  
-- *Thực tập (Tháng 1–3)*:  
-    - Tháng 1: Học AWS và nâng cấp phần cứng.  
-    - Tháng 2: Thiết kế và điều chỉnh kiến trúc.  
-    - Tháng 3: Triển khai, kiểm thử, đưa vào sử dụng.  
-- *Sau triển khai*: Nghiên cứu thêm trong vòng 1 năm.  
+| Hạng mục | Dịch vụ AWS | Demo / Đồ án (< 500 MAU) | Production (~10.000 MAU) |
+|---|---|---:|---:|
+| Tính toán | **AWS Lambda** (11 hàm, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 |
+| Cổng API | **API Gateway HTTP API v2** (JWT, throttling) | $0.00 – $0.10 | ~$2.00 |
+| Cơ sở dữ liệu | **Amazon DynamoDB** (5 bảng `PAY_PER_REQUEST`, 2 GSI, TTL 1h) | $0.00 | ~$1.75 |
+| Định danh | **Amazon Cognito** (`ESSENTIALS`, Google OAuth PKCE, OTP) | $0.00 | $0.00 |
+| Lưu trữ & Phân phối | **Amazon S3** (3 bucket) + **2 CloudFront CDN** (OAC) | $0.00 – $0.05 | ~$0.05 |
+| Lịch & Hàng đợi | **EventBridge Scheduler** + **SQS (+ DLQ)** | $0.00 | $0.00 |
+| Phân tích dữ liệu | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 |
+| Giám sát & Ngân sách | **CloudWatch** (Dashboard, 6 Alarms) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 |
+| Bảo mật & IaC | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 |
+| Bảo vệ biên *(tùy chọn)* | **AWS WAFv2** (`EnableWaf=false` mặc định) | $0.00 | $0.00 *(+$6.00 nếu bật)* |
+| **Tổng ước tính / tháng** | **Cấu hình mặc định (chưa bật WAFv2)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** |
 
-### 6. Ước tính ngân sách  
-Có thể xem chi phí trên [AWS Pricing Calculator](https://calculator.aws/#/estimate?id=621f38b12a1ef026842ba2ddfe46ff936ed4ab01)  
-Hoặc tải [tệp ước tính ngân sách](../attachments/budget_estimation.pdf).  
+*(Lưu ý: Chi phí tăng giảm theo lượng người chơi thực tế, băng thông CloudFront vượt 1 TB/tháng, dung lượng dữ liệu Athena quét và tùy chọn `EnableWaf=true` — nếu bật WAFv2 tổng chi phí Production khoảng **~$12.20 – $16.00/tháng**. Hệ thống luôn được bảo vệ bằng cảnh báo **AWS Budgets $5/tháng**.)*
 
-*Chi phí hạ tầng*  
-- AWS Lambda: 0,00 USD/tháng (1.000 request, 512 MB lưu trữ).  
-- S3 Standard: 0,15 USD/tháng (6 GB, 2.100 request, 1 GB quét).  
-- Truyền dữ liệu: 0,02 USD/tháng (1 GB vào, 1 GB ra).  
-- AWS Amplify: 0,35 USD/tháng (256 MB, request 500 ms).  
-- Amazon API Gateway: 0,01 USD/tháng (2.000 request).  
-- AWS Glue ETL Jobs: 0,02 USD/tháng (2 DPU).  
-- AWS Glue Crawlers: 0,07 USD/tháng (1 crawler).  
-- MQTT (IoT Core): 0,08 USD/tháng (5 thiết bị, 45.000 tin nhắn).  
+### 7. Đánh giá rủi ro
+*Ma trận rủi ro*
+- Vượt chi phí do spam API hoặc bật WAF nhầm: Ảnh hưởng trung bình, xác suất thấp.
+- Gian lận vàng/qua màn từ trình duyệt người chơi: Ảnh hưởng cao, xác suất cao nếu không có xác thực phía server.
+- Lỗi cấu hình OAuth hoặc kẹt tài khoản Google cũ: Ảnh hưởng trung bình, xác suất trung bình.
+- Mất dữ liệu telemetry khi Firehose gặp lỗi tạm thời: Ảnh hưởng thấp, xác suất thấp.
 
-*Tổng*: 0,7 USD/tháng, 8,40 USD/12 tháng  
-- *Phần cứng*: 265 USD một lần (Raspberry Pi 5 và cảm biến).  
+*Chiến lược giảm thiểu*
+- Bật API Gateway throttling (`40` burst / `20` req/s), giữ `EnableWaf=false` mặc định và thiết lập AWS Budgets cảnh báo tại 80% thực tế / 100% dự báo.
+- Loại bỏ hoàn toàn route sửa trực tiếp vàng/level; bắt buộc xác thực phiên đấu `MatchSessionsTable` (TTL 1 giờ).
+- Guard `event.triggerSource === "PreSignUp_SignUp"`, nâng cấp Cognito lên `ManagedLoginVersion: 2` và dùng silent logout iframe.
+- Đặt SQS + DLQ (`maxReceiveCount: 3`) kết hợp `ReportBatchItemFailures` và `AnalyticsDlqAlarm`.
 
-### 7. Đánh giá rủi ro  
-*Ma trận rủi ro*  
-- Mất mạng: Ảnh hưởng trung bình, xác suất trung bình.  
-- Hỏng cảm biến: Ảnh hưởng cao, xác suất thấp.  
-- Vượt ngân sách: Ảnh hưởng trung bình, xác suất thấp.  
+*Kế hoạch dự phòng*
+- Toàn bộ hạ tầng nằm trong `aws-backend/template.yaml` nên có thể khôi phục hoặc triển khai lại ở Region khác trong vài phút.
+- Khi cần chống DDoS/bot mạnh hơn, có thể bật ngay WAFv2 chỉ bằng tham số `EnableWaf=true`.
 
-*Chiến lược giảm thiểu*  
-- Mạng: Lưu trữ cục bộ trên Raspberry Pi với Docker.  
-- Cảm biến: Kiểm tra định kỳ, dự phòng linh kiện.  
-- Chi phí: Cảnh báo ngân sách AWS, tối ưu dịch vụ.  
-
-*Kế hoạch dự phòng*  
-- Quay lại thu thập thủ công nếu AWS gặp sự cố.  
-- Sử dụng CloudFormation để khôi phục cấu hình liên quan đến chi phí.  
-
-### 8. Kết quả kỳ vọng  
-*Cải tiến kỹ thuật*: Dữ liệu và phân tích thời gian thực thay thế quy trình thủ công. Có thể mở rộng tới 10–15 trạm.  
-*Giá trị dài hạn*: Nền tảng dữ liệu 1 năm cho nghiên cứu AI, có thể tái sử dụng cho các dự án tương lai.
+### 8. Kết quả kỳ vọng
+*Cải tiến kỹ thuật*: Thay thế hoàn toàn game server luôn bật bằng nền tảng serverless 16 dịch vụ AWS có khả năng tự mở rộng, bảo mật JWT/OAuth PKCE, chống gian lận phiên đấu và đo lường gameplay bằng SQL.
+*Giá trị dài hạn*: Tạo nền móng vững chắc về kiến trúc Cloud-Native/Serverless để đưa vào CV, đồ án tốt nghiệp và tái sử dụng cho các dự án web/game tiếp theo.

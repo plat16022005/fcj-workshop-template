@@ -1,43 +1,55 @@
 ---
-title : "Create an S3 Interface endpoint"
-date : 2024-01-01
-weight : 2
-chapter : false
-pre : " <b> 5.4.2 </b> "
+title: "Anti-Cheat Match Verification, Shop, Leaderboard & Quests"
+date: 2026-12-20
+weight: 2
+chapter: false
+pre: " <b> 5.4.2. </b> "
 ---
 
-In this section you will create and test an S3 interface endpoint using the simulated on-premises environment deployed as part of this workshop.
+Because Unity WebGL executes inside the player's browser, trusting client-submitted gold amounts or level unlocks is unsafe. This section covers how **Zombie Slayer** enforces server-side game authority across matches, progression, shop transactions, leaderboards, and live-ops scheduling.
 
-1. Return to the Amazon VPC menu. In the navigation pane, choose Endpoints, then click Create Endpoint.
+## 1. Anti-Cheat Match Session Verification (`MatchFunction`)
 
-2. In Create endpoint console:
-+ Name the interface endpoint
-+ In Service category, choose **aws services** 
+Legacy direct-mutation routes (`POST /profile/gold` and `PATCH /profile/level`) were **completely removed** from API Gateway and `ProfileFunction` (returning `HTTP 404` when probed).
 
-![name](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint1.png)
+Instead, every playable match follows a two-step server-verified session flow backed by `MatchSessionsTable` (DynamoDB with **TTL enabled on `ttl`**, expiring automatically after 1 hour):
 
-3.  In the Search box, type S3 and press Enter. Select the endpoint named com.amazonaws.us-east-1.s3. Ensure that the Type column indicates Interface.
+```text
+1. Player starts level  ──► POST /match/start  { level }
+                            • Creates unique matchId in MatchSessionsTable
+                            • Records userId, level, startedAt, ttl (+3600s)
+                            • Returns { matchId }
 
-![service](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint2.png)
+2. Player wins level    ──► POST /match/finish { matchId, kills, score }
+                            • Verifies matchId exists & belongs to caller's JWT sub
+                            • Verifies match has not already been finalized
+                            • Checks elapsed server duration & reads reward config from S3
+                            • Computes gold reward server-side & unlocks next level atomically
+                            • Marks match finished (preventing replay attacks)
+```
 
-4. For VPC, select VPC Cloud from the drop-down.
-{{% notice warning %}}
-Make sure to choose "VPC Cloud" and not "VPC On-prem"
+{{% notice info %}}
+**Zero Manual Cleanup:** Setting DynamoDB `TimeToLiveSpecification` on attribute `ttl` guarantees abandoned or disconnected match sessions expire automatically after 1 hour with zero storage bloat or cleanup cron jobs.
 {{% /notice %}}
-+ Expand **Additional settings** and ensure that Enable DNS name is *not* selected (we will use this in the next part of the workshop)
 
-![vpc](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint3.png)
+## 2. Player Profile, Shop & Upgrade APIs
 
-5. Select 2 subnets in the following AZs: us-east-1a and us-east-1b
+All routes require a valid Cognito JWT (`Authorization: Bearer <ID_TOKEN>`):
 
-![subnets](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint4.png)
+| Service / Lambda | Routes | Key Guarantees |
+|---|---|---|
+| `ProfileFunction` | `GET /profile`, `POST /profile`, `POST /profile/upgrade` | Enforces unique usernames via `UsernamesTable`; deducts gold server-side on stat upgrades (`ATTACK_PER_POINT=5`, `HP_PER_POINT=20`, `DEFEND_PER_POINT=2`, `GOLD_PER_POINT=20`) |
+| `ShopFunction` | `GET /shop/catalog`, `POST /shop/buy-character`, `POST /shop/select-character`, `POST /shop/upgrade-weapon` | Server-authoritative item prices, ownership checks, and balance validation |
+| `LeaderboardFunction` | `POST /leaderboard/submit`, `GET /leaderboard` | Fast sorted queries using `GlobalScoreIndex` and `WeeklyScoreIndex` GSIs without full table scans |
+| `QuestsFunction` | `GET /quests`, `POST /quests/checkin`, `POST /quests/progress`, `POST /quests/claim` | Tracks daily check-ins, objective progress, and single-claim reward protection |
 
-6. For Security group, choose SGforS3Endpoint:
+## 3. Automated Live Ops with EventBridge Scheduler
 
-![sg](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint5.png)
+`SchedulerFunction` (`src/scheduler.mjs`) is triggered automatically by two **Amazon EventBridge Scheduler** (`ScheduleV2`) rules defined right in `template.yaml`:
 
-7. Keep the default policy - full access and click Create endpoint
+| Schedule Name | Cron Expression (UTC) | Local Time (UTC+7) | Payload | Purpose |
+|---|---|---|---|---|
+| `DailyQuestReset` | `cron(0 17 * * ? *)` | Daily at `00:00` | `{"task":"daily_reset"}` | Resets daily quest cycle |
+| `WeeklyLeaderboardReward` | `cron(0 17 ? * SUN *)` | Monday at `00:00` | `{"task":"weekly_reward"}` | Distributes Top 3 gold rewards and rolls weekly scores |
 
-![success](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint-success.png)
-
-Congratulation on successfully creating S3 interface endpoint. In the next step, we will test the interface endpoint.
+No EC2 cron server or manual admin button is required — Live Ops runs reliably every night and every week on schedule.

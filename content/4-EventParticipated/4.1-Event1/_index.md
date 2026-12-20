@@ -1,126 +1,101 @@
 ---
 title: "Event 1"
-date: 2024-01-01
+date: 2026-09-26
 weight: 1
 chapter: false
 pre: " <b> 4.1. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy it verbatim** into your report, including this warning.
-{{% /notice %}}
+# Post-Event Report: “Kick-off FCAJ Buildrathon 2026 – Season 01”
 
-# Summary Report: “GenAI-powered App-DB Modernization workshop”
+### Purpose of the Event
 
-### Event Objectives
+- Officially launch **FCAJ Buildrathon 2026 – Season 01**, a **6-month hands-on Cloud & AI product-building journey**.
+- Outline the two-phase roadmap: **3 months of self-paced Cloud/AI foundations** followed by **3 months of mentor-guided team product building**.
+- Share career perspective on the evolving role of a Cloud Engineer in the Generative AI era, plus program expectations around worklogs, technical blogs, and workshops.
+- Connect students, university clubs (including **AWS Student Builder Group HCMUTE**), and communities like **Xom Data** with the FCAJ team.
 
-- Share best practices in modern application design
-- Introduce Domain-Driven Design (DDD) and event-driven architecture
-- Provide guidance on selecting the right compute services
-- Present AI tools to support the development lifecycle
+### List of Speakers
 
-### Speakers
-
-- **Jignesh Shah** – Director, Open Source Databases
-- **Erica Liu** – Sr. GTM Specialist, AppMod
-- **Fabrianne Effendi** – Assc. Specialist SA, Serverless Amazon Web Services
+- **Nguyen Gia Hung** - Head of Solutions Architect, AWS Vietnam
+- **Pham Van Phong** - FCAJ Program Admin
+- **Lu Hoan Thien** - FCAJ Program Coordinator
 
 ### Key Highlights
 
-#### Identifying the drawbacks of legacy application architecture
+#### A 6-Month Buildrathon Instead of a Short Hackathon
+- Unlike 2–3 day hackathons focused on quick demos, **FCAJ Buildrathon 2026 – Season 01** emphasizes technical depth, consistent self-learning, and shipping a real product running on AWS.
+- Helps students bridge the gap between isolated coursework and a production-style cloud portfolio.
 
-- Long product release cycles → Lost revenue/missed opportunities  
-- Inefficient operations → Reduced productivity, higher costs  
-- Non-compliance with security regulations → Security breaches, loss of reputation  
+#### Phase 1 (First 3 Months): Cloud & AI Foundations
+- Build solid hands-on command of core AWS services (IAM, EC2, S3, CloudFront, VPC, API Gateway, Lambda, DynamoDB, CloudWatch) through **AWS Study Group** materials and labs.
+- Establish the habit of maintaining **weekly worklogs**, publishing **technical blogs**, and writing bilingual (EN/VI) **workshop reports** in Hugo.
+- Practice security and AWS Free Tier cost discipline from day one.
 
-#### Transitioning to modern application architecture – Microservices
+#### Phase 2 (Next 3 Months): Mentor-Guided Team Product Building
+- Form cross-campus teams to scope a real-world problem and architect a deployable Cloud/AI solution.
+- Collaborate with **FCAJ mentors** for architecture reviews, cost optimization, security hardening, and final demo readiness.
 
-Migrating to a modular system — each function is an **independent service** communicating via **events**, built on three core pillars:
+#### Cloud Engineer Outlook in the AI Era
+- Perspective from **Nguyen Gia Hung** (*Head of Solutions Architect, AWS Vietnam*) on thriving as a Cloud Engineer alongside AI: combining strong systems architecture, data security, and real operational judgment.
+- Practical onboarding guidance from **Pham Van Phong** and **Lu Hoan Thien** covering program rules, progress tracking, and leveraging community mentorship.
 
-- **Queue Management**: Handle asynchronous tasks  
-- **Caching Strategy**: Optimize performance  
-- **Message Handling**: Flexible inter-service communication  
+#### Student Club & Community Networking
+- Direct exchange between **FCAJ** participants, **AWS Student Builder Group HCMUTE**, and **Xom Data**.
+- Sharing AWS study tips, graduation project ideas, and finding teammates with matching Cloud and Data/AI interests.
 
-#### Domain-Driven Design (DDD)
-
-- **Four-step method**: Identify domain events → arrange timeline → identify actors → define bounded contexts  
-- **Bookstore case study**: Demonstrates real-world DDD application  
-- **Context mapping**: 7 patterns for integrating bounded contexts  
-
-#### Event-Driven Architecture
-
-- **3 integration patterns**: Publish/Subscribe, Point-to-point, Streaming  
-- **Benefits**: Loose coupling, scalability, resilience  
-- **Sync vs async comparison**: Understanding the trade-offs  
-
-#### Compute Evolution
-
-- **Shared Responsibility Model**: EC2 → ECS → Fargate → Lambda  
-- **Serverless benefits**: No server management, auto-scaling, pay-for-value  
-- **Functions vs Containers**: Criteria for appropriate choice  
-
-#### Amazon Q Developer
-
-- **SDLC automation**: From planning to maintenance  
-- **Code transformation**: Java upgrade, .NET modernization  
-- **AWS Transform agents**: VMware, Mainframe, .NET migration  
+#### Real Architecture Demo: Market Slack Bot
+- **Core request pipeline**: `Slack (requests) → Socket Mode (WebSocket) → Response gate (ambient posts) → Claude Code (print · JSON)` handling `mentions · DMs · active threads`.
+- **Context & persona layer**: Combines `rules + SOUL + memory + message` using `SOUL.md` (`voice · scope`) and `Memory` (`thread context`).
+- **Scheduled automation**: `bot-schedule (planned turns) → Internal API (app-owned jobs) → Cron + database (memory · cron_jobs)`.
 
 ### Key Takeaways
 
 #### Design Mindset
+- **Build-to-learn mindset**: The fastest way to master cloud engineering is building a real project, hitting real bugs, and fixing them live on AWS.
+- **Long-term consistency**: Lasting skill comes from steady execution over six months rather than a rushed 2–3 day demo.
 
-- **Business-first approach**: Always start from the business domain, not the technology  
-- **Ubiquitous language**: Importance of a shared vocabulary between business and tech teams  
-- **Bounded contexts**: Identifying and managing complexity in large systems  
+#### Learning & Technical Roadmap
+- Follow a clear progression: AWS Core & IAM security → storage/CDN & networking → Serverless/IaC → analytics pipelines, observability, and AI.
+- Leverage **AWS Study Group** guides and document work cleanly using bilingual **Hugo** static sites.
 
-#### Technical Architecture
+#### Collaboration & Discipline
+- **Consistent documentation** (worklogs, blogs, architecture docs) makes progress visible and prepares teams to collaborate smoothly in Phase 2.
+- Reach out proactively to mentors and peers when blocked instead of stalling in silence.
 
-- **Event storming technique**: Practical method for modeling business processes  
-- Use **event-driven communication** instead of synchronous calls  
-- **Integration patterns**: When to use sync, async, pub/sub, streaming  
-- **Compute spectrum**: Criteria for choosing between VM, containers, and serverless  
+### Application to Work
 
-#### Modernization Strategy
-
-- **Phased approach**: No rushing — follow a clear roadmap  
-- **7Rs framework**: Multiple modernization paths depending on the application  
-- **ROI measurement**: Cost reduction + business agility  
-
-### Applying to Work
-
-- **Apply DDD** to current projects: Event storming sessions with business teams  
-- **Refactor microservices**: Use bounded contexts to define service boundaries  
-- **Implement event-driven patterns**: Replace some sync calls with async messaging  
-- **Adopt serverless**: Pilot AWS Lambda for suitable use cases  
-- **Try Amazon Q Developer**: Integrate into the dev workflow to boost productivity  
+- **Executed the 12-week roadmap (01/10 – 18/12/2026)**: Covered foundations (IAM, EC2, S3, CloudFront OAC, VPC) through Serverless IaC (AWS SAM), Cognito/Google OAuth 2.0 PKCE, SQS/Firehose/Glue/Athena, and CloudWatch/SNS/Budgets.
+- **Built the live Zombie Slayer project**: Shipped a 16-service AWS backend (`zombie-slayer-backend`) powering Unity WebGL `v1.4` via CloudFront.
+- **Standardized bilingual documentation**: Completed the full Hugo report (12-week Worklog, Proposal, 3 Blogs, Events, 6-chapter Workshop, Self-Assessment, and Feedback).
 
 ### Event Experience
 
-Attending the **“GenAI-powered App-DB Modernization”** workshop was extremely valuable, giving me a comprehensive view of modernizing applications and databases using advanced methods and tools. Key experiences included:
+Attending the **“Kick-off FCAJ Buildrathon 2026 – Season 01”** on Saturday morning, **September 26, 2026**, at the **AWS Vietnam Office (Floor 26, Bitexco Financial Tower, Ho Chi Minh City)** was an energizing starting milestone for my Cloud/AI journey. Key highlights:
 
-#### Learning from highly skilled speakers
-- Experts from AWS and major tech organizations shared **best practices** in modern application design.  
-- Through real-world case studies, I gained a deeper understanding of applying **DDD** and **Event-Driven Architecture** to large projects.  
+#### Learning from Experienced Speakers
+- Hearing career orientation and cloud industry perspective directly from **Nguyen Gia Hung** (*Head of Solutions Architect, AWS Vietnam*).
+- Clear, welcoming program guidance from **Pham Van Phong** (*FCAJ Program Admin*) and **Lu Hoan Thien** that mapped out expectations and progress tracking.
 
-#### Hands-on technical exposure
-- Participating in **event storming** sessions helped me visualize how to **model business processes** into domain events.  
-- Learned how to **split microservices** and define **bounded contexts** to manage large-system complexity.  
-- Understood trade-offs between **synchronous and asynchronous communication** and integration patterns like **pub/sub, point-to-point, streaming**.  
+#### On-Site Event Experience
+- The kick-off buzzed with energy as students sharing the same goals gathered inside AWS Vietnam's event space.
+- Gained a clear picture of the full 6-month journey — from self-directed fundamentals to mentor-supported team product building.
 
-#### Leveraging modern tools
-- Explored **Amazon Q Developer**, an AI tool for SDLC support from planning to maintenance.  
-- Learned to **automate code transformation** and pilot serverless with **AWS Lambda** to improve productivity.  
+#### Applying Modern Practices & Tools
+- Saw how **structured self-learning** paired with **worklogs, technical blogging, and hands-on workshops** reinforces real retention.
+- Stepped into Week 1 ready to embrace Infrastructure as Code, Free Tier cost discipline, and serverless design.
 
-#### Networking and discussions
-- The workshop offered opportunities to exchange ideas with experts, peers, and business teams, enhancing the **ubiquitous language** between business and tech.  
-- Real-world examples reinforced the importance of the **business-first approach** rather than focusing solely on technology.  
+#### Networking and Discussion
+- Connected directly with members of **AWS Student Builder Group HCMUTE**, **Xom Data**, and fellow incoming **FCAJ** builders.
+- Early conversations expanded my peer network and laid the groundwork for future team collaboration.
 
-#### Lessons learned
-- Applying DDD and event-driven patterns reduces **coupling** while improving **scalability** and **resilience**.  
-- Modernization requires a **phased approach** with **ROI measurement**; rushing the process can be risky.  
-- AI tools like Amazon Q Developer can significantly **boost productivity** when integrated into the current workflow.  
+#### Lessons Learned
+- **Starting with a clear roadmap** saves enormous time compared to unfocused trial-and-error.
+- A live cloud product backed by thorough documentation (worklogs, blogs, workshop) carries far more value than passively watching tutorials.
+- Mentors and communities (FCAJ, AWS SBG HCMUTE, Xom Data) make sustaining long-term discipline much easier and more rewarding.
 
-#### Some event photos
-*Add your event photos here*  
+#### Event Photos
 
-> Overall, the event not only provided technical knowledge but also helped me reshape my thinking about application design, system modernization, and cross-team collaboration.
+![Market Slack Bot architecture at the September 26, 2026 event](/images/4-EventParticipated/event1-market-slack-bot.jpg)
+
+Overall, **Kick-off FCAJ Buildrathon 2026 – Season 01** not only laid out a concrete 6-month roadmap, but also sparked the motivation and direction that led directly to building **Zombie Slayer** on AWS.

@@ -1,95 +1,86 @@
 ---
-title : "VPC Endpoint Policies"
-date : 2024-01-01
-weight : 5
-chapter : false
-pre : " <b> 5.5 </b> "
+title: "Bảo mật, IAM, Giám sát & Kiểm soát Chi phí"
+date: 2026-12-20
+weight: 5
+chapter: false
+pre: " <b> 5.5. </b> "
 ---
 
-Khi bạn tạo một Interface Endpoint  hoặc cổng, bạn có thể đính kèm một chính sách điểm cuối để kiểm soát quyền truy cập vào dịch vụ mà bạn đang kết nối. Chính sách VPC Endpoint là chính sách tài nguyên IAM mà bạn đính kèm vào điểm cuối. Nếu bạn không đính kèm chính sách khi tạo điểm cuối, thì AWS sẽ đính kèm chính sách mặc định cho bạn để cho phép toàn quyền truy cập vào dịch vụ thông qua điểm cuối.
+Một hệ thống sẵn sàng vận hành thực tế cần nhiều hơn các API chạy được. Phần này trình bày cách **Zombie Slayer** áp dụng phân quyền tối thiểu IAM, bảo mật S3, giám sát sức khỏe hệ thống và kiểm soát chi phí trong phạm vi Free Tier.
 
-Bạn có thể tạo chính sách chỉ hạn chế quyền truy cập vào các S3 bucket cụ thể. Điều này hữu ích nếu bạn chỉ muốn một số Bộ chứa S3 nhất định có thể truy cập được thông qua điểm cuối.
+## 1. IAM & Nguyên tắc đặc quyền tối thiểu (Least Privilege)
 
-Trong phần này, bạn sẽ tạo chính sách VPC Endpoint hạn chế quyền truy cập vào S3 bucket được chỉ định trong chính sách VPC Endpoint.
+Mỗi thành phần serverless chỉ nhận đúng quyền hạn tối thiểu phục vụ chức năng của nó:
 
-![endpoint diagram](/images/5-Workshop/5.5-Policy/s3-bucket-policy.png)
+| Thành phần | Quyền hạn được cấp | Cơ chế cô lập bảo mật |
+|---|---|---|
+| `MatchFunction` | CRUD trên `MatchSessionsTable` & `UsersTable`; chỉ đọc `RemoteConfigBucket` | Không thể truy cập `LeaderboardTable`, `QuestsTable` hay bucket Analytics |
+| `LeaderboardFunction` | CRUD trên `LeaderboardTable`; chỉ đọc `UsersTable` | Không thể sửa vàng hoặc mở khóa màn của người chơi |
+| `ConfigFunction` | Chỉ đọc `RemoteConfigBucket` | Không có quyền truy cập DynamoDB |
+| `AnalyticsIngestFunction` | `SQSSendMessagePolicy` trên duy nhất `AnalyticsQueue` | Không ghi trực tiếp vào S3 hay DynamoDB |
+| `AnalyticsProcessorFunction` | `firehose:PutRecord` / `PutRecordBatch` trên duy nhất `AnalyticsDeliveryStream` | Giới hạn chặt theo một ARN duy nhất |
+| `FirehoseDeliveryRole` | Đọc/ghi S3 giới hạn trong `AnalyticsDataBucket` | Không chạm tới bucket WebGL hay Remote Config |
+| `PreSignUpPermission` | `lambda:InvokeFunction` cho `cognito-idp.amazonaws.com` | Chống Confused Deputy bằng điều kiện `SourceArn` |
+| `AlertSnsTopicPolicy` | `sns:Publish` cho `cloudwatch.amazonaws.com` & `budgets.amazonaws.com` | Chống Confused Deputy bằng điều kiện `aws:SourceAccount` |
 
-#### Kết nối tới EC2 và xác minh kết nối tới S3. 
+### Bảo mật S3 & Kênh truyền
+- **Block Public Access** được bật cả 4 cờ trên `WebGLBucket`, `RemoteConfigBucket` và `AnalyticsDataBucket`.
+- **CloudFront OAC (`sigv4`)** giới hạn quyền đọc bucket chỉ cho đúng `AWS:SourceArn` của từng distribution.
+- **Mã hóa & Bắt buộc HTTPS:** `AnalyticsDataBucket` bật mã hóa **AES-256** và áp dụng policy `DenyInsecureTransport` từ chối mọi yêu cầu có `aws:SecureTransport: false`.
 
-1. Bắt đầu một phiên AWS Session Manager mới trên máy chủ có tên là Test-Gateway-Endpoint. Từ phiên này, xác minh rằng bạn có thể liệt kê nội dung của bucket mà bạn đã tạo trong Phần 1: Truy cập S3 từ VPC.
+## 2. Bảo vệ biên tùy chọn (AWS WAFv2)
 
-```
-aws s3 ls s3://<your-bucket-name>
-```
-![test](/images/5-Workshop/5.5-Policy/test1.png)
+`template.yaml` định nghĩa sẵn tài nguyên tùy chọn `AWS::WAFv2::WebACL` (`ZombieSlayerWebACL`) gắn vào Cognito User Pool:
+- **`RateLimitPerIp`:** Chặn IP gửi vượt quá `500` request trong 5 phút.
+- **`AWSManagedRulesCommonRuleSet`:** Ngăn chặn các mẫu tấn công OWASP phổ biến và bot độc hại.
 
-Nội dung của bucket bao gồm hai tệp có dung lượng 1GB đã được tải lên trước đó.
+{{% notice info %}}
+**Mặc định tiết kiệm chi phí:** `EnableWaf` để mặc định `"false"` để giữ toàn bộ stack trong AWS Free Tier. Khi cần demo bảo mật WAF, chỉ cần truyền `-EnableWaf "true"` vào `configure-google-auth.ps1`.
+{{% /notice %}}
 
-2. Tạo một bucket S3 mới; tuân thủ mẫu đặt tên mà bạn đã sử dụng trong Phần 1, nhưng thêm '-2' vào tên. Để các trường khác là mặc định và nhấp vào **Create**.
+## 3. CloudWatch Dashboard & 6 Cảnh báo (Alarms)
 
-![create bucket](/images/5-Workshop/5.5-Policy/create-bucket.png)
+Stack tự tạo **`ZombieSlayer-Ops-Dashboard`** với 6 biểu đồ theo dõi thời gian thực:
+1. Lưu lượng & lỗi API Gateway (`Count`, `4xx`, `5xx`)
+2. Độ trễ API Gateway (`Latency`, `IntegrationLatency`)
+3. Lỗi Lambda (`Auth`, `Profile`, `Match`, `AnalyticsIngest`)
+4. Thời gian xử lý trung bình Lambda (`Auth`, `Profile`, `Match`, `AnalyticsIngest`)
+5. Dung lượng tiêu thụ DynamoDB (`UsersTable`, `MatchSessionsTable`)
+6. Độ sâu hàng đợi SQS & DLQ của Analytics
 
-3. Tạo bucket thành công.
+Sáu **CloudWatch Alarms** tự động gửi cảnh báo về **`AlertSnsTopic`**:
 
-![Success](/images/5-Workshop/5.5-Policy/create-bucket-success.png)
+| Tên Alarm | Metric & Ngưỡng kích hoạt | Cửa sổ đánh giá |
+|---|---|---|
+| `Api5xxAlarm` | API Gateway `5xx >= 5` | 1 × 5 phút |
+| `AuthFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 phút |
+| `AuthFunctionDurationAlarm` | Lambda `Duration Avg > 3000 ms` | 2 × 5 phút |
+| `ProfileFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 phút |
+| `MatchFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 phút |
+| `AnalyticsDlqAlarm` | SQS DLQ `ApproximateNumberOfMessagesVisible >= 1` | 1 × 5 phút |
 
-Policy mặc định cho phép truy cập vào tất cả các S3 Buckets thông qua VPC endpoint.
+## 4. Kiểm soát chi phí với AWS Budgets
 
-4. Trong giao diện **Edit Policy**, sao chép và dán theo policy sau, thay thế yourbucketname-2 với tên bucket thứ hai của bạn. Policy này sẽ cho phép truy cập đến bucket mới thông qua VPC endpoint, nhưng không cho phép truy cập đến các bucket còn lại. Chọn **Save** để kích hoạt policy.
+Để tránh hóa đơn bất ngờ, `MonthlyFreeTierBudget` (`zombie-slayer-backend-monthly-budget`) theo dõi chi tiêu hằng tháng với ngưỡng **$5 USD** và gửi cảnh báo tới `AlertSnsTopic` khi:
+- **Chi phí thực tế (ACTUAL) > 80%** ($4.00)
+- **Chi phí dự báo (FORECASTED) > 100%** ($5.00)
 
+## 5. Ước tính chi phí triển khai hạ tầng (`ap-southeast-1`)
 
-```
-{
-  "Id": "Policy1631305502445",
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "Stmt1631305501021",
-      "Action": "s3:*",
-      "Effect": "Allow",
-      "Resource": [
-      				"arn:aws:s3:::yourbucketname-2",
-       				"arn:aws:s3:::yourbucketname-2/*"
-       ],
-      "Principal": "*"
-    }
-  ]
-}
-```
+Dưới đây là bảng ước tính chi phí hằng tháng khi triển khai toàn bộ **16 dịch vụ AWS serverless** của **Zombie Slayer** tại Region `ap-southeast-1` (Singapore), so sánh giữa quy mô **Demo / Đồ án (< 500 MAU, Free Tier)** và **Production quy mô vừa (~10.000 MAU, ~2 triệu API request/tháng, ~50 GB băng thông WebGL, ~200 MB log telemetry/tháng sau 12 tháng đầu)**:
 
-![custom policy](/images/5-Workshop/5.5-Policy/policy2.png)
+| Nhóm dịch vụ | Dịch vụ AWS & Cấu hình chính | Demo / Đồ án (< 500 MAU) | Production (~10.000 MAU) | Ghi chú tính phí |
+|---|---|---:|---:|---|
+| **Tính toán (Compute)** | **AWS Lambda** (11 hàm, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 | Always Free: 1M req + 400.000 GB-s/tháng |
+| **Cổng API** | **API Gateway HTTP API v2** (JWT Authorizer, throttling) | $0.00 – $0.10 | ~$2.00 | $1.00 / 1M req (Free Tier 12 tháng đầu: 1M req/tháng) |
+| **Cơ sở dữ liệu** | **Amazon DynamoDB** (5 bảng `PAY_PER_REQUEST`, 2 GSI, TTL 1h) | $0.00 | ~$1.75 | Always Free: 25 GB; tính theo ~3M reads / 1M writes |
+| **Định danh (Identity)** | **Amazon Cognito** (`ESSENTIALS`, Google IdP, OTP) | $0.00 | $0.00 | Always Free tới 10.000 MAU (vượt ngưỡng: $0.015/MAU) |
+| **Lưu trữ & CDN** | **Amazon S3** (3 bucket) + **2 CloudFront Distributions** (OAC) | $0.00 – $0.05 | ~$0.05 | CloudFront Always Free: 1 TB transfer + 10M HTTP req/tháng |
+| **Tự động hóa & Hàng đợi** | **EventBridge Scheduler** + **SQS** (`AnalyticsQueue` + DLQ) | $0.00 | $0.00 | Always Free: 14M lịch/tháng & 1M SQS req/tháng |
+| **Phân tích dữ liệu** | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 | NDJSON lưu S3 Lifecycle 90 ngày; ~50–100 truy vấn SQL |
+| **Giám sát & Ngân sách** | **CloudWatch** (Dashboard, 6 Alarms, Logs) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 | Always Free: 3 Dashboard, 10 Alarms, 5 GB log, 2 Budgets |
+| **Bảo mật & IaC** | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 | Miễn phí hoàn toàn |
+| **Bảo vệ biên *(tùy chọn)*** | **AWS WAFv2** (`EnableWaf=false` mặc định) | $0.00 | $0.00 *(+$6.00 nếu bật)* | Bật `EnableWaf=true`: $5 Web ACL + $1 rule + $0.60/1M req |
+| **Tổng ước tính / tháng** | **Chưa bật WAFv2 (cấu hình mặc định)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** | *(~$12.20 – $16.00/tháng nếu bật WAFv2)* |
 
-Cấu hình policy thành công.
-
-![success](/images/5-Workshop/5.5-Policy/success.png)
-
-5. Từ session của bạn trên Test-Gateway-Endpoint instance, kiểm tra truy cập đến S3 bucket bạn tạo ở bước đầu
-
-```
-aws s3 ls s3://<yourbucketname>
-```
-
-Câu lệnh trả về lỗi bởi vì truy cập vào S3 bucket không có quyền trong VPC endpoint policy.
-
-![error](/images/5-Workshop/5.5-Policy/error.png)
-
-6. Trở lại home directory của bạn trên EC2 instance ```cd~```
-
-+ Tạo file ```fallocate -l 1G test-bucket2.xyz ```
-+ Sao chép file lên bucket thứ  2 ```aws s3 cp test-bucket2.xyz s3://<your-2nd-bucket-name>```
-
-![success](/images/5-Workshop/5.5-Policy/test2.png)
-
-Thao tác này được cho phép bởi VPC endpoint policy.
-
-![success](/images/5-Workshop/5.5-Policy/test2-success.png)
-
-Sau đó chúng ta kiểm tra truy cập vào S3 bucket đầu tiên
-
- ```aws s3 cp test-bucket2.xyz s3://<your-1st-bucket-name>```
-
- ![fail](/images/5-Workshop/5.5-Policy/test2-fail.png)
-
- Câu lệnh xảy ra lỗi bởi vì bucket không có quyền truy cập bởi VPC endpoint policy.
-
-Trong phần này, bạn đã tạo chính sách VPC Endpoint cho Amazon S3 và sử dụng AWS CLI để kiểm tra chính sách. Các hoạt động AWS CLI liên quan đến bucket S3 ban đầu của bạn thất bại vì bạn áp dụng một chính sách chỉ cho phép truy cập đến bucket thứ hai mà bạn đã tạo. Các hoạt động AWS CLI nhắm vào bucket thứ hai của bạn thành công vì chính sách cho phép chúng. Những chính sách này có thể hữu ích trong các tình huống khi bạn cần kiểm soát quyền truy cập vào tài nguyên thông qua VPC Endpoint.
+*(Lưu ý: Chi phí thực tế sẽ thay đổi tùy theo lượng người chơi hoạt động, băng thông CloudFront vượt ngưỡng 1 TB/tháng, dung lượng dữ liệu Athena quét mỗi truy vấn và việc có bật tùy chọn `EnableWaf=true` hay không. Nhờ kiến trúc 100% serverless, khi không có người chơi chi phí tính toán và cơ sở dữ liệu tiệm cận **$0/tháng**.)*

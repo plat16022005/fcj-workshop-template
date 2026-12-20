@@ -1,57 +1,31 @@
 ---
 title: "Week 5 Worklog"
-date: 2024-01-01
+date: 2026-10-26
 weight: 1
 chapter: false
 pre: " <b> 1.5. </b> "
 ---
-{{% notice warning %}} 
-⚠️ **Note:** The following information is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
-
 
 ### Week 5 Objectives:
 
-* Connect and get acquainted with members of First Cloud AI Journey.
-* Understand basic AWS services, how to use the console & CLI.
+* Master serverless execution fundamentals with AWS Lambda (Node.js 20 ESM) and AWS SDK v3.
+* Understand NoSQL data modeling on Amazon DynamoDB (`PAY_PER_REQUEST`, Partition/Sort Keys, GSIs, TTL).
+* Complete the 5-table DynamoDB schema design for the **Zombie Slayer** backend.
 
 ### Tasks to be carried out this week:
-| Day | Task                                                                                                                                                                                                   | Start Date | Completion Date | Reference Material                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- | ----------------------------------------- |
-| 2   | - Get acquainted with FCAJ members <br> - Read and take note of internship unit rules and regulations                                                                                                   | 08/11/2025 | 08/11/2025      |
-| 3   | - Learn about AWS and its types of services <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                              | 08/12/2025 | 08/12/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Create AWS Free Tier account <br> - Learn about AWS Console & AWS CLI <br> - **Practice:** <br>&emsp; + Create AWS account <br>&emsp; + Install & configure AWS CLI <br> &emsp; + How to use AWS CLI | 08/13/2025 | 08/13/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Learn basic EC2: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - SSH connection methods to EC2 <br> - Learn about Elastic IP   <br>                            | 08/14/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Practice:** <br>&emsp; + Launch an EC2 instance <br>&emsp; + Connect via SSH <br>&emsp; + Attach an EBS volume                                                                                     | 08/15/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Day | Task | Start Date | Completion Date | Reference Material |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- | ----------------------------------------------------------------- |
+| 2   | - Study AWS Lambda fundamentals: <br>&emsp; + Execution environment lifecycle, cold starts, timeout, memory, and environment variables. <br>&emsp; + Writing Node.js 20 ES Module (`.mjs`) handlers. | 26/10/2026 | 26/10/2026      | <https://docs.aws.amazon.com/lambda/>                             |
+| 3   | - Practice modular AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) to minimize Lambda bundle size. <br> - Set up `npm run check` using `node --check` for fast syntax verification. | 27/10/2026 | 27/10/2026      | <https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/>         |
+| 4   | - Study Amazon DynamoDB: <br>&emsp; + `PAY_PER_REQUEST` vs. Provisioned capacity. <br>&emsp; + Primary Keys, Global Secondary Indexes (GSIs), and **Time To Live (TTL)**. | 28/10/2026 | 28/10/2026      | <https://docs.aws.amazon.com/dynamodb/>                           |
+| 5   | - Design the 5 DynamoDB tables for Zombie Slayer: <br>&emsp; + `UsersTable` (`PK: userId`) and `UsernamesTable` (`PK: usernameLower`). <br>&emsp; + `LeaderboardTable` with 2 GSIs (`GlobalScoreIndex`, `WeeklyScoreIndex`). <br>&emsp; + `QuestsTable` (`PK: userId`) and `MatchSessionsTable` (`PK: matchId`, 1-hour TTL). | 29/10/2026 | 29/10/2026      | <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html> |
+| 6   | - **Practice:** <br>&emsp; + Test CRUD commands (`GetCommand`, `PutCommand`, `UpdateCommand`, `QueryCommand`) against a sample table and compare GSI queries vs. full `Scan`. | 30/10/2026 | 30/10/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
 
 
 ### Week 5 Achievements:
 
-* Understood what AWS is and mastered the basic service groups: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+* Became comfortable writing AWS Lambda functions in Node.js 20 ESM with modular AWS SDK v3 imports.
 
-* Successfully created and configured an AWS Free Tier account.
+* Understood NoSQL data modeling on DynamoDB driven by access patterns rather than relational normalization.
 
-* Became familiar with the AWS Management Console and learned how to find, access, and use services via the web interface.
-
-* Installed and configured AWS CLI on the computer, including:
-  * Access Key
-  * Secret Key
-  * Default Region
-  * ...
-
-* Used AWS CLI to perform basic operations such as:
-
-  * Check account & configuration information
-  * Retrieve the list of regions
-  * View EC2 service
-  * Create and manage key pairs
-  * Check information about running services
-  * ...
-
-* Acquired the ability to connect between the web interface and CLI to manage AWS resources in parallel.
-* ...
+* Finalized the 5-table `PAY_PER_REQUEST` DynamoDB schema for Zombie Slayer, covering case-insensitive unique usernames, 2 leaderboard GSIs, and TTL-based match sessions.

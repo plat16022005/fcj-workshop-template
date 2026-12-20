@@ -1,59 +1,33 @@
 ---
 title: "Worklog Tuần 3"
-date: 2024-01-01
+date: 2026-10-12
 weight: 1
 chapter: false
 pre: " <b> 1.3. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 3:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+* Nắm vững kiến trúc lưu trữ đối tượng với Amazon S3, mã hóa dữ liệu và quy tắc vòng đời (Lifecycle).
+* Hiểu cách bảo mật bucket private bằng Block Public Access và Bucket Policy.
+* Thực hành phân phối nội dung tĩnh toàn cầu qua HTTPS bằng Amazon CloudFront kết hợp Origin Access Control (OAC).
 
 ### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Thứ | Công việc | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------------------------------- |
+| 2   | - Tìm hiểu tổng quan Amazon S3: <br>&emsp; + Bucket, Object, Prefix và các lớp lưu trữ (Storage Classes). <br>&emsp; + Cơ chế độ bền 11 số 9 và tính sẵn sàng. <br> - Thực hành tạo bucket và tải tệp bằng AWS Console & CLI. | 12/10/2026   | 12/10/2026      | <https://docs.aws.amazon.com/s3/>                                 |
+| 3   | - Tìm hiểu bảo mật S3: <br>&emsp; + Cấu hình `PublicAccessBlockConfiguration` (4 cờ chặn truy cập công khai). <br>&emsp; + Mã hóa dữ liệu phía server (SSE-S3 AES-256). <br>&emsp; + Chính sách bắt buộc HTTPS (`aws:SecureTransport`). | 13/10/2026   | 13/10/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
+| 4   | - Tìm hiểu S3 Lifecycle Rules để tự động chuyển lớp lưu trữ và hết hạn dữ liệu cũ (ứng dụng cho log hết hạn sau 90 ngày). <br> - Thực hành đồng bộ thư mục cục bộ lên S3 với `aws s3 sync --delete`. | 14/10/2026   | 14/10/2026      | <https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html> |
+| 5   | - Tìm hiểu Amazon CloudFront (CDN): <br>&emsp; + Edge Locations, Cache Behavior, TTL và Cache Invalidation. <br>&emsp; + So sánh OAI cũ và **Origin Access Control (OAC)** dùng chữ ký SigV4. | 15/10/2026   | 15/10/2026      | <https://docs.aws.amazon.com/cloudfront/>                         |
+| 6   | - **Thực hành:** <br>&emsp; + Dựng website tĩnh trên S3 private. <br>&emsp; + Tạo CloudFront Distribution với OAC (`SigningProtocol: sigv4`) và gắn Bucket Policy giới hạn `AWS:SourceArn`. <br>&emsp; + Kiểm tra truy cập HTTPS và xóa cache với `create-invalidation`. | 16/10/2026   | 16/10/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
 
 
 ### Kết quả đạt được tuần 3:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+* Hiểu rõ cách tổ chức, mã hóa và quản lý chi phí lưu trữ trên Amazon S3 bằng Storage Classes và Lifecycle Rules.
 
-* Đã tạo và cấu hình AWS Free Tier account thành công.
+* Nắm vững mô hình bảo mật bucket riêng tư bằng Block Public Access, Bucket Policy và điều kiện bắt buộc HTTPS (`aws:SecureTransport`).
 
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
+* Triển khai thành công website tĩnh truy cập qua HTTPS bằng Amazon CloudFront kết hợp Origin Access Control (OAC), ngăn hoàn toàn truy cập trực tiếp vào S3.
 
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+* Thành thạo các lệnh AWS CLI quản lý S3 và CloudFront (`aws s3 cp`, `aws s3 sync --delete`, `aws cloudfront create-invalidation`).

@@ -1,46 +1,38 @@
 ---
 title: "Các events đã tham gia"
-date: 2024-01-01
+date: 2026-12-20
 weight: 4
 chapter: false
 pre: " <b> 4. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
+Trong quá trình tham gia chương trình **First Cloud AI Journey (FCAJ)**, tôi đã tham dự 3 sự kiện trực tiếp tại **văn phòng AWS Việt Nam (Tầng 26, tòa nhà Bitexco Financial Tower, TP.HCM)**, giúp nắm vững lộ trình học Cloud/AI, vận hành AI Agent an toàn và chuyển dịch từ AI Coding Agents sang mô hình **Software Factory** để áp dụng trực tiếp vào dự án **Zombie Slayer**.
 
-> Trong phần này, các bạn cần liệt kê và mô tả chi tiết các sự kiện (event) mà mình đã tham gia trong suốt quá trình thực tập hoặc làm việc. 
-> 
-> Mỗi sự kiện nên được trình bày theo định dạng Event 1, Event 2, Event 3…, kèm theo các thông tin:
-> * Tên sự kiện
-> * Thời gian tổ chức
-> * Địa điểm (nếu có)
-> * Vai trò của bạn trong sự kiện (người tham dự, hỗ trợ tổ chức, diễn giả, v.v.)
-> * Mô tả ngắn gọn nội dung và hoạt động chính trong sự kiện
-> * Kết quả hoặc giá trị đạt được (bài học, kỹ năng mới, đóng góp cho nhóm/dự án)
-> * Việc liệt kê này giúp thể hiện rõ sự tham gia thực tế của bạn, cũng như các kỹ năng mềm và kinh nghiệm bạn đã tích lũy qua từng sự kiện.
+### [Event 1](4.1-event1/)
+&emsp;**Tên sự kiện:** Kick-off FCAJ Buildrathon 2026 – Season 01 (Hành trình 6 tháng xây dựng sản phẩm Cloud / AI thực tế)
+
+&emsp;**Thời gian:** 09:00 – 12:00 ngày 26/09/2026 (Thứ Bảy)
+
+&emsp;**Địa điểm:** Văn phòng AWS Việt Nam, Tầng 26, tòa nhà Bitexco Financial Tower, số 02 đường Hải Triều, Quận 1, TP. Hồ Chí Minh
+
+&emsp;**Vai trò trong sự kiện:** Người tham dự
 
 
-Trong quá trình thực tập, em đã tham gia 2 events, với mỗi event là một trải nghiệm đáng nhớ với những kiến thức mới, hay và bổ ích, cùng với đó là nhứng món quà và những khoảnh khắc rất tuyệt vời.
+### [Event 2](4.2-event2/)
+&emsp;**Tên sự kiện:** Building and Operating AI Agents
 
-### [Event 1](4.1-Event1/)
-&emsp;**Tên sự kiện:** GenAI-powered App-DB Modernization workshop
+&emsp;**Thời gian:** 09:00 – 12:00 ngày 14/11/2026 (Thứ Bảy)
 
-&emsp;**Thời gian:** 09:00 ngày 13/08/2025
+&emsp;**Địa điểm:** Tầng 26, tòa nhà Bitexco Financial Tower, số 02 đường Hải Triều, phường Bến Nghé (phường Sài Gòn), Quận 1, TP. Hồ Chí Minh
 
-&emsp;**Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
-
-&emsp;**Vai trò trong sự kiện:** Người tham dự 
+&emsp;**Vai trò trong sự kiện:** Người tham dự
 
 
+### [Event 3](4.3-event3/)
+&emsp;**Tên sự kiện:** From Coding Agents towards the Software Factory (DurrowJones × AWS FCAJ)
 
-### [Event 2](4.2-Event2/)
-&emsp;**Tên sự kiện:** GenAI-powered App-DB Modernization workshop
+&emsp;**Thời gian:** 09:00 – 12:00 ngày 19/12/2026 (Thứ Bảy)
 
-&emsp;**Thời gian:** 09:00 ngày 13/08/2025
+&emsp;**Địa điểm:** AWS Event Hall, Tầng 26, tòa nhà Bitexco Financial Tower, số 02 đường Hải Triều, Quận 1, TP. Hồ Chí Minh
 
-&emsp;**Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
-
-&emsp;**Vai trò trong sự kiện:** Người tham dự 
-
+&emsp;**Vai trò trong sự kiện:** Người tham dự

@@ -1,57 +1,57 @@
 ---
-title : "Prepare the environment"
-date : 2024-01-01
-weight : 1
-chapter : false
-pre : " <b> 5.4.1 </b> "
+title: "Authentication, Google OAuth PKCE & Forgot Password OTP"
+date: 2026-12-20
+weight: 1
+chapter: false
+pre: " <b> 5.4.1. </b> "
 ---
 
-To prepare for this part of the workshop you will need to:
-+ Deploying a CloudFormation stack 
-+ Modifying a VPC route table. 
+**Zombie Slayer** supports two seamless player identity paths backed by **Amazon Cognito User Pool** (`ap-southeast-1_OTUkSjem8`, `ESSENTIALS` tier) and `AuthFunction` (`src/auth.mjs`).
 
-These components work together to simulate on-premises DNS forwarding and name resolution.
+## 1. Auth API Endpoints
 
-#### Deploy the CloudFormation stack
+| Method & Route | Purpose |
+|---|---|
+| `POST /auth/register` | Creates a Cognito user using email/password |
+| `POST /auth/login` | Authenticates via `ALLOW_USER_PASSWORD_AUTH` and returns ID/Access/Refresh tokens |
+| `POST /auth/refresh` | Exchanges refresh token for fresh JWTs |
+| `POST /auth/forgot-password` | Triggers Cognito OTP email verification code |
+| `POST /auth/confirm-forgot-password` | Verifies OTP code and sets the new password |
+| `GET /auth/oauth-config` | Tells Unity WebGL whether Google OAuth is enabled + Cognito Hosted UI domain & client ID |
+| `POST /auth/google/exchange` | Exchanges Authorization Code + PKCE `code_verifier` for Cognito JWTs |
 
-The CloudFormation template will create additional services to support an on-premises simulation:
-+ One Route 53 Private Hosted Zone that hosts Alias records for the PrivateLink S3 endpoint
-+ One Route 53 Inbound Resolver endpoint that enables "VPC Cloud" to resolve inbound DNS resolution requests to the Private Hosted Zone
-+ One Route 53 Outbound Resolver endpoint that enables "VPC On-prem" to forward DNS requests for S3 to "VPC Cloud"
+## 2. Guarding the `PreSignUp` Trigger for Federated Logins
 
-![route 53 diagram](/images/5-Workshop/5.4-S3-onprem/route53.png)
+Native email sign-ups are auto-confirmed so players can jump straight into the game. However, federated **Google** logins invoke the same `PreSignUp` Lambda with a different `triggerSource` (`PreSignUp_ExternalProvider`). Setting `autoConfirmUser` unconditionally causes Cognito to reject Google sign-ins.
 
-1. Click the following link to open the [AWS CloudFormation console](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/quickcreate?templateURL=https://s3.amazonaws.com/reinvent-endpoints-builders-session/R53CF.yaml&stackName=PLOnpremSetup). The required template will be pre-loaded into the menu. Accept all default and click Create stack.
+`aws-backend/src/preSignup.mjs` prevents this with a targeted check:
 
-![Create stack](/images/5-Workshop/5.4-S3-onprem/create-stack.png)
+```javascript
+export const handler = async (event) => {
+  if (event.triggerSource === "PreSignUp_SignUp") {
+    event.response.autoConfirmUser = true;
+    event.response.autoVerifyEmail = true;
+  }
+  return event;
+};
+```
 
-![Button](/images/5-Workshop/5.4-S3-onprem/create-stack-button.png)
+## 3. Google OAuth 2.0 + PKCE Popup Flow
 
-It may take a few minutes for stack deployment to complete. You can continue with the next step without waiting for the deployemnt to finish.
+To deliver a smooth browser experience without leaving the Unity WebGL canvas:
 
-#### Update on-premise private route table
+1. Unity fetches `GET /auth/oauth-config` and generates a cryptographic PKCE `code_verifier` / `code_challenge`.
+2. `Assets/WebGLTemplates/ZombieSlayer/index.html` exposes `window.__zsOpenGooglePopup` (called via `GoogleAuthBridge.jslib`), opening a centered `500×650` popup window to Cognito's `/oauth2/authorize` endpoint with `identity_provider=Google` and `prompt=select_account` (with redirect fallback if popups are blocked).
+3. After the player picks a Google account, the callback page sends the authorization `code` back via `window.postMessage`.
+4. Unity posts `{ code, codeVerifier, redirectUri }` to `POST /auth/google/exchange`, receiving JWT tokens, loading or creating the DynamoDB player profile, and entering the main menu.
 
-This workshop uses a strongSwan VPN running on an EC2 instance to simulate connectivty between an on-premises datacenter and the AWS cloud. Most of the required components are provisioned before your start. To finalize the VPN configuration, you will modify the "VPC On-prem" routing table to direct traffic destined for the cloud to the strongSwan VPN instance.
+## 4. Silent Cognito Logout
 
-1. Open the Amazon EC2 console 
+When a player clicks Sign Out, `window.__zsSilentCognitoLogout` loads Cognito's `/logout` endpoint in a hidden iframe to clear the Cognito session cookie silently without navigating away from the game screen, allowing the next player to choose any Google account cleanly.
 
-2. Select the instance named infra-vpngw-test. From the Details tab, copy the Instance ID and paste this into your text editor
+## 5. Forgot Password (OTP)
 
-![ec2 id](/images/5-Workshop/5.4-S3-onprem/ec2-onprem-id.png)
-
-3. Navigate to the VPC menu by using the Search box at the top of the browser window.
-
-4. Click on Route Tables, select the RT Private On-prem route table, select the Routes tab, and click Edit Routes.
-
-![rt](/images/5-Workshop/5.4-S3-onprem/rt.png)
-
-5. Click Add route.
-+ Destination: your Cloud VPC cidr range
-+ Target: ID of your infra-vpngw-test instance (you saved in your editor at step 1)
-
-![add route](/images/5-Workshop/5.4-S3-onprem/add-route.png)
-
-6. Click Save changes
-
-
-
+Players who forget their password use the integrated OTP reset modal inside `StartGame.unity`:
+1. Enter email → Unity calls `POST /auth/forgot-password` (Cognito emails a 6-digit OTP code).
+2. Enter OTP code + new password → Unity calls `POST /auth/confirm-forgot-password`.
+3. Immediately sign in with the updated password.

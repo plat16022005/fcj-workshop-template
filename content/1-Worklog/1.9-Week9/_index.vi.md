@@ -1,59 +1,31 @@
 ---
 title: "Worklog Tuần 9"
-date: 2024-01-01
+date: 2026-11-23
 weight: 1
 chapter: false
 pre: " <b> 1.9. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 9:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+* Thiết kế lại giao diện tối (dark theme) đồng bộ cho StartGame, MainMenu, màn chơi và màn Loading.
+* Khắc phục các lỗi gameplay quan trọng khi chạy trên nền tảng WebGL.
+* Tự động hóa quy trình triển khai Unity WebGL lên Amazon S3 private + CloudFront OAC.
 
 ### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Thứ | Công việc | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------------------------------- |
+| 2   | - Làm lại UI theo tone tối cho `StartGame.unity`, `MainMenu.unity` và HUD trong các màn Level; sửa văn bản thân thiện với người chơi (bỏ thuật ngữ kỹ thuật AWS/IT) và căn chỉnh RectTransform đáp ứng nhiều tỷ lệ màn hình. | 23/11/2026   | 23/11/2026      | <https://docs.unity3d.com/Manual/UISystem.html>                   |
+| 3   | - Thiết kế lại màn hình `Loading.unity` (`LoadingUIBuilder.cs`, `LoadingManager.cs`), bỏ logo Unity splash và chỉnh tỷ lệ khung hình WebGL trong `Assets/WebGLTemplates/ZombieSlayer/index.html`. | 24/11/2026   | 24/11/2026      | <https://docs.unity3d.com/Manual/webgl-templates.html>            |
+| 4   | - **Gỡ lỗi WebGL:** tìm ra nguyên nhân cả 5 kỹ năng vô dụng trên WebGL do `maxHp` kẻ địch chưa khởi tạo khiến `RemoteConfigManager` ghi đè `hp = 0`; bổ sung khởi tạo phòng thủ và sửa `UAV.cs`, `AirSupportSkill.cs`, `LevelUpManager.cs`. | 25/11/2026   | 25/11/2026      | <https://docs.unity3d.com/Manual/webgl-debugging.html>            |
+| 5   | - Sửa lỗi súng Shotgun kẹt đạn khi không đủ số đạn cần thiết và bổ sung tự động nạp lại đạn (`Gun.cs`, `Shotgun.cs`, `Soldier.cs`). <br> - Sửa lại thứ tự kịch bản màn 2 và màn 3 bị hoán đổi trong `GameplayDarkUIBuilder.cs`. | 26/11/2026   | 26/11/2026      |                                                                   |
+| 6   | - Viết script tự động `aws-backend/deploy-webgl.ps1` (đồng bộ `Build/WebGL/` lên `WebGLBucket` và tạo CloudFront invalidation). <br> - Triển khai bản WebGL đầu tiên lên `https://d2w4ndgmfgugaz.cloudfront.net` và kiểm thử trên trình duyệt. | 27/11/2026   | 27/11/2026      | <https://docs.aws.amazon.com/cli/latest/reference/cloudfront/create-invalidation.html> |
 
 
 ### Kết quả đạt được tuần 9:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+* Hoàn thiện giao diện dark theme đồng nhất trên toàn bộ các scene cùng template WebGL riêng và màn hình loading mới.
 
-* Đã tạo và cấu hình AWS Free Tier account thành công.
+* Khắc phục triệt để lỗi HP kẻ địch về 0 trên WebGL giúp 5 kỹ năng hoạt động chính xác, sửa lỗi nạp đạn Shotgun và đúng thứ tự màn 2/3.
 
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
-
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+* Tự động hóa hoàn toàn việc deploy bản build Unity WebGL lên S3 private + CloudFront OAC qua một lệnh `.\deploy-webgl.ps1`.

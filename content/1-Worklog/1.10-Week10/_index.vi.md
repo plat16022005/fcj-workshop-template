@@ -1,59 +1,33 @@
 ---
 title: "Worklog Tuần 10"
-date: 2024-01-01
+date: 2026-11-30
 weight: 2
 chapter: false
 pre: " <b> 1.10. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 10:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+* Tích hợp đăng nhập Google OAuth 2.0 + PKCE cho phép mở cửa sổ popup chọn tài khoản khác nhau.
+* Bổ sung chức năng Quên mật khẩu xác thực qua mã OTP email từ Amazon Cognito.
+* Triển khai cơ chế chống hack vàng/qua màn bằng xác thực phiên đấu phía server với DynamoDB TTL.
 
 ### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Thứ | Công việc | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------------------------------- |
+| 2   | - Tạo OAuth 2.0 Web Client trên Google Cloud Console và thêm `GoogleIdentityProvider` vào `template.yaml` qua điều kiện `HasGoogleOAuth`. <br> - Viết script `configure-google-auth.ps1` truyền secret an toàn qua parameter overrides. | 30/11/2026   | 30/11/2026      | <https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp.html> |
+| 3   | - **Gỡ lỗi OAuth liên kết:** bổ sung điều kiện `event.triggerSource === "PreSignUp_SignUp"` trong `src/preSignup.mjs` để không chặn đăng nhập Google (`PreSignUp_ExternalProvider`). <br> - Nâng cấp domain Cognito lên **`ManagedLoginVersion: 2`** kèm Managed Login branding để giữ nguyên `&prompt=select_account`. | 01/12/2026   | 01/12/2026      | <https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-managed-login.html> |
+| 4   | - Xây dựng cầu nối popup OAuth (`window.__zsOpenGooglePopup` 500×650, `postMessage`, `GoogleAuthBridge.jslib`) và đăng xuất ngầm (`window.__zsSilentCognitoLogout`) trong template WebGL. <br> - Thêm route `GET /auth/oauth-config` và `POST /auth/google/exchange`. | 02/12/2026   | 02/12/2026      | <https://oauth.net/2/pkce/>                                       |
+| 5   | - Triển khai luồng **Quên mật khẩu OTP** (`POST /auth/forgot-password`, `POST /auth/confirm-forgot-password`) và dựng giao diện nhập mã OTP trong `StartGame.unity` (`AuthUIManager.cs`). | 03/12/2026   | 03/12/2026      | <https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_ForgotPassword.html> |
+| 6   | - **Chống gian lận (Anti-Cheat):** viết `src/match.mjs` (`POST /match/start`, `POST /match/finish`) kết hợp `MatchSessionsTable` (TTL 1 giờ) để server kiểm tra thời gian chơi trước khi tự cộng vàng/mở khóa màn. <br> - Gỡ bỏ hoàn toàn route cũ `POST /profile/gold` và `PATCH /profile/level` (đã xác nhận trả `HTTP 404`). | 04/12/2026   | 04/12/2026      | <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html> |
 
 
 ### Kết quả đạt được tuần 10:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+* Đăng nhập Google OAuth 2.0 + PKCE hoạt động mượt mà trên cửa sổ popup, luôn cho phép chọn đổi tài khoản Google nhờ `ManagedLoginVersion: 2` và silent logout.
 
-* Đã tạo và cấu hình AWS Free Tier account thành công.
+* Khắc phục lỗi trigger `PreSignUp` ảnh hưởng tới tài khoản liên kết Google.
 
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
+* Hoàn thiện luồng Quên mật khẩu OTP ngay trong game mà không cần dịch vụ gửi mail ngoài.
 
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+* Loại bỏ lỗ hổng tự cộng vàng/qua màn từ phía client bằng phiên đấu xác thực server-side có TTL 1 giờ.

@@ -1,32 +1,60 @@
 ---
-title : "Clean up"
-date : 2024-01-01
-weight : 6
-chapter : false
-pre : " <b> 5.6. </b> "
+title: "Cleanup & Wrap-up"
+date: 2026-12-20
+weight: 6
+chapter: false
+pre: " <b> 5.6. </b> "
 ---
-Congratulations on completing this workshop! 
-In this workshop, you learned architecture patterns for accessing Amazon S3 without using the Public Internet. 
-+ By creating a gateway endpoint, you enabled direct communication between EC2 resources and Amazon S3, without traversing an Internet Gateway. 
-+ By creating an interface endpoint you extended S3 connectivity to resources running in your on-premises data center via AWS Site-to-Site VPN or Direct Connect. 
 
-#### clean up
-1. Navigate to Hosted Zones on the left side of Route 53 console. Click the name of *s3.us-east-1.amazonaws.com* zone. Click Delete and confirm deletion by typing delete. 
+When you finish testing or evaluating this workshop, remove the deployed AWS resources cleanly to keep your account tidy and avoid any unexpected ongoing charges.
 
-![hosted zone](/images/5-Workshop/5.6-Cleanup/delete-zone.png)
+## 1. Empty Non-Empty S3 Buckets
 
-2. Disassociate the Route 53 Resolver Rule - myS3Rule from "VPC Onprem" and Delete it. 
+CloudFormation cannot delete S3 buckets that still contain objects. First read the bucket names from your stack outputs and empty all three:
 
-![hosted zone](/images/5-Workshop/5.6-Cleanup/vpc.png)
+```powershell
+$region = "ap-southeast-1"
+$stack  = "zombie-slayer-backend"
 
-4. Open the CloudFormation console  and delete the two CloudFormation Stacks that you created for this lab:
-+ PLOnpremSetup
-+ PLCloudSetup
+$buckets = aws cloudformation describe-stacks `
+  --stack-name $stack `
+  --region $region `
+  --query "Stacks[0].Outputs[?contains(OutputKey,'BucketName')].OutputValue" `
+  --output text
 
-![delete stack](/images/5-Workshop/5.6-Cleanup/delete-stack.png)
+foreach ($b in ($buckets -split "\s+")) {
+  if ($b) {
+    Write-Host "Emptying s3://$b ..."
+    aws s3 rm "s3://$b" --recursive --region $region
+  }
+}
+```
 
-5. Delete S3 buckets
-+ Open S3 console
-+ Choose the bucket we created for the lab, click and confirm empty. Click delete and confirm delete.
+## 2. Delete the AWS SAM Stack
 
-![delete s3](/images/5-Workshop/5.6-Cleanup/delete-s3.png)
+Remove all 16 AWS service integrations (Cognito, API Gateway, 11 Lambdas, 5 DynamoDB tables, 2 CloudFront distributions, EventBridge Scheduler rules, SQS queues, Firehose, Glue, Athena, CloudWatch Dashboard/Alarms, SNS, and Budget) in one command:
+
+```powershell
+sam delete --stack-name zombie-slayer-backend --region ap-southeast-1
+```
+
+## 3. Clean Up External & Local Config (Optional)
+
+- **Google Cloud Console:** Revoke or delete the OAuth 2.0 Web Client if you no longer plan to use Google Sign-In.
+- **CloudWatch Log Groups:** Verify `/aws/lambda/zombie-slayer-backend-*` log groups are removed if you want zero residual logs.
+- **Local Artifacts:** You may remove `aws-backend/.aws-sam/` and `Build/WebGL/` locally at any time (`sam build` recreates `.aws-sam/`).
+
+## 4. Workshop Wrap-up & Key Takeaways
+
+Through this project, **Zombie Slayer** evolved from a standalone Unity 2D game into a complete cloud-native serverless platform on AWS:
+
+- **Infrastructure as Code Discipline:** Managing 16 active AWS services in `aws-backend/template.yaml` eliminated manual console drift and enabled repeatable deployments.
+- **Real-World OAuth Pitfalls Solved:** Discovering and fixing Cognito's `PreSignUp` trigger guard (`event.triggerSource === "PreSignUp_SignUp"`) and upgrading to `ManagedLoginVersion: 2` ensured Google popup account switching works reliably.
+- **Server-Authoritative Anti-Cheat:** Replacing direct client reward calls with TTL-backed match sessions (`POST /match/start` → `POST /match/finish`) protected game economy integrity.
+- **Decoupled Data Analytics & Live Ops:** Streaming telemetry via SQS (+ DLQ) → Firehose → S3 → Glue → Athena enables SQL balancing queries while keeping API latency low.
+- **Cost & Security Awareness:** Private S3 + CloudFront OAC, least-privilege IAM roles, AES-256 encryption, CloudWatch Alarms, SNS notifications, AWS Budgets ($5/mo), and optional WAFv2 follow AWS Well-Architected best practices.
+
+### Potential Next Enhancements
+- **CI/CD Automation:** Add GitHub Actions workflows using OIDC federation to run `npm run check`, `sam deploy`, and `deploy-webgl.ps1` automatically on merges to `main`.
+- **Custom Domain & ACM TLS:** Attach a custom domain name (Route 53 + AWS Certificate Manager) to `WebGLCDN` and `ZombieSlayerHttpApi`.
+- **Real-Time Multiplayer / Co-op:** Explore API Gateway WebSockets or Amazon GameLift for live cooperative survival modes.

@@ -1,126 +1,111 @@
 ---
 title: "Event 2"
-date: 2024-01-01
-weight: 1
+date: 2026-11-14
+weight: 2
 chapter: false
 pre: " <b> 4.2. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy it verbatim** into your report, including this warning.
-{{% /notice %}}
+# Post-Event Report: “Building and Operating AI Agents”
 
-# Summary Report: “GenAI-powered App-DB Modernization workshop”
+### Purpose of the Event
 
-### Event Objectives
+- Share practical perspective on bridging the gap between an AI **prototype** and a **production** cloud system.
+- Introduce real-world enterprise AI adoption challenges alongside **Amazon Bedrock AgentCore**.
+- Demonstrate **controlled agent orchestration** patterns using the **Strands Agents SDK**.
+- Reinforce **least-privilege** security, guardrails, **observability**, and cost control for AI and cloud workloads.
 
-- Share best practices in modern application design
-- Introduce Domain-Driven Design (DDD) and event-driven architecture
-- Provide guidance on selecting the right compute services
-- Present AI tools to support the development lifecycle
+### List of Speakers
 
-### Speakers
-
-- **Jignesh Shah** – Director, Open Source Databases
-- **Erica Liu** – Sr. GTM Specialist, AppMod
-- **Fabrianne Effendi** – Assc. Specialist SA, Serverless Amazon Web Services
+- **Khang Duong** - FCAJ Member (*From Prototype to Production: Secure, Reliable, Scalable Enterprise AI on the Cloud*)
+- **Nguyen Lam Anh** - AI Engineer, FCAJ (*AI in Enterprise: Enterprise Challenges and Amazon Bedrock AgentCore – Part 2*)
+- **Nghi** - FCAJ Member (*Strands: Controlled Agent Orchestration*)
 
 ### Key Highlights
 
-#### Identifying the drawbacks of legacy application architecture
+#### Gap Between Prototype and Production
+- Demos that work smoothly on a laptop often break under real users, concurrent traffic, or unexpected inputs.
+- Missing access boundaries → Risk of data leaks or agents calling APIs outside intended scope.
+- Missing logs, timeouts, and bounded retries → Slow debugging and surprise cost spikes.
 
-- Long product release cycles → Lost revenue/missed opportunities  
-- Inefficient operations → Reduced productivity, higher costs  
-- Non-compliance with security regulations → Security breaches, loss of reputation  
+#### Three Pillars of Enterprise AI on the Cloud (*Khang Duong*)
+Moving from prototype to production requires satisfying three pillars together:
 
-#### Transitioning to modern application architecture – Microservices
+- **Secure**: Identity protection, least-privilege IAM, data isolation, and input/output guardrails.
+- **Reliable**: Error handling, timeouts, bounded retries, and step-level execution visibility.
+- **Scalable**: Decoupled architecture that scales smoothly with real demand while staying cost-efficient.
 
-Migrating to a modular system — each function is an **independent service** communicating via **events**, built on three core pillars:
+#### Enterprise AI Challenges & Amazon Bedrock AgentCore (*Nguyen Lam Anh*)
+- **Enterprise Challenges**: Integrating internal data safely, enforcing per-user permissions, managing context memory, tracing agent decisions, and preventing runaway spend.
+- **Amazon Bedrock AgentCore**: Standardizes runtime, gateway, identity, and observability infrastructure so teams focus on domain logic instead of rebuilding platform plumbing.
+- **Defense-in-depth**: End-to-end testing and explicit permission boundaries before granting tool access to agents.
 
-- **Queue Management**: Handle asynchronous tasks  
-- **Caching Strategy**: Optimize performance  
-- **Message Handling**: Flexible inter-service communication  
+#### Strands: Controlled Agent Orchestration (*Nghi*)
+- **Reference architecture**: `User → FastAPI → Strands Router → (qa_agent with search_policy / FAISS | ticket_agent) → API Response`.
+- **Specialized roles**: The `Strands Router` classifies user intent and delegates to `qa_agent` (retrieving internal policy documents via **FAISS**) or `ticket_agent` (executing structured ticket workflows).
+- **Benefits**: Fewer hallucinations, tight tool boundaries, easier per-branch debugging, and cleaner extensibility.
 
-#### Domain-Driven Design (DDD)
-
-- **Four-step method**: Identify domain events → arrange timeline → identify actors → define bounded contexts  
-- **Bookstore case study**: Demonstrates real-world DDD application  
-- **Context mapping**: 7 patterns for integrating bounded contexts  
-
-#### Event-Driven Architecture
-
-- **3 integration patterns**: Publish/Subscribe, Point-to-point, Streaming  
-- **Benefits**: Loose coupling, scalability, resilience  
-- **Sync vs async comparison**: Understanding the trade-offs  
-
-#### Compute Evolution
-
-- **Shared Responsibility Model**: EC2 → ECS → Fargate → Lambda  
-- **Serverless benefits**: No server management, auto-scaling, pay-for-value  
-- **Functions vs Containers**: Criteria for appropriate choice  
-
-#### Amazon Q Developer
-
-- **SDLC automation**: From planning to maintenance  
-- **Code transformation**: Java upgrade, .NET modernization  
-- **AWS Transform agents**: VMware, Mainframe, .NET migration  
+#### Safety, Guardrails & Observability
+- **Least privilege for tools/APIs**: Each agent or service invokes strictly the APIs required for its role.
+- **Human oversight**: Keep confirmation or review checkpoints for high-impact operations.
+- **Tracing & Cost Guardrails**: Emit structured logs, configure error alarms, and enforce budgets upfront.
 
 ### Key Takeaways
 
 #### Design Mindset
-
-- **Business-first approach**: Always start from the business domain, not the technology  
-- **Ubiquitous language**: Importance of a shared vocabulary between business and tech teams  
-- **Bounded contexts**: Identifying and managing complexity in large systems  
+- **Production-first mindset**: Great AI systems depend on the engineering discipline around the model, not just the prompt or model size.
+- **Single responsibility**: Split work across specialized agents/services instead of cramming everything into one flow.
+- **Bounded scope**: Define explicit action boundaries, iteration limits, and data access rules.
 
 #### Technical Architecture
+- **Controlled orchestration**: Apply `Router + Sub-Agents` (**Strands Agents**) for predictable, inspectable multi-agent flows.
+- **RAG & semantic retrieval**: Combine **FAISS** behind `search_policy` so responses stay grounded in real documents.
+- **Observability spectrum**: Pair structured logs, tracing, metrics, and alarms to explain every system decision.
 
-- **Event storming technique**: Practical method for modeling business processes  
-- Use **event-driven communication** instead of synchronous calls  
-- **Integration patterns**: When to use sync, async, pub/sub, streaming  
-- **Compute spectrum**: Criteria for choosing between VM, containers, and serverless  
+#### Production Operations Strategy
+- **Defense-in-depth**: Combine least-privilege IAM, guardrails, throttling, and input/output validation across layers.
+- **Cost awareness**: Bound timeouts/retries and attach budget alerts to prevent unexpected bills.
+- **Iterative rollout**: Validate small components and measure error/latency metrics before scaling up.
 
-#### Modernization Strategy
+### Application to Work
 
-- **Phased approach**: No rushing — follow a clear roadmap  
-- **7Rs framework**: Multiple modernization paths depending on the application  
-- **ROI measurement**: Cost reduction + business agility  
-
-### Applying to Work
-
-- **Apply DDD** to current projects: Event storming sessions with business teams  
-- **Refactor microservices**: Use bounded contexts to define service boundaries  
-- **Implement event-driven patterns**: Replace some sync calls with async messaging  
-- **Adopt serverless**: Pilot AWS Lambda for suitable use cases  
-- **Try Amazon Q Developer**: Integrate into the dev workflow to boost productivity  
+- **Domain-scoped IAM roles**: Keep 11 Lambda functions with isolated IAM roles inside `aws-backend/template.yaml` for **Zombie Slayer**, adding `aws:SourceArn` and `aws:SourceAccount` Confused Deputy protections.
+- **Reliability & observability**: Operate `ZombieSlayer-Ops-Dashboard`, 6 CloudWatch Alarms, `AnalyticsQueue` + `AnalyticsDLQ` (`ReportBatchItemFailures`), and `MonthlyFreeTierBudget` ($5/month).
+- **API edge hardening**: Enforce throttling (`40` burst / `20` req/s), JWT validation, and remove direct client reward endpoints.
+- **Future AI Agent direction**: Prototype a `Router + Sub-Agents` (**Strands Agents**) assistant that queries **Amazon Athena** (`game_events`) and answers player questions using live game data.
 
 ### Event Experience
 
-Attending the **“GenAI-powered App-DB Modernization”** workshop was extremely valuable, giving me a comprehensive view of modernizing applications and databases using advanced methods and tools. Key experiences included:
+Attending the in-person workshop **“Building and Operating AI Agents”** on Saturday morning, **November 14, 2026**, at **Floor 26, Bitexco Financial Tower**, was a highly rewarding experience that gave me a clear view of how to build and operate AI agents safely on AWS. Key highlights from the experience:
 
-#### Learning from highly skilled speakers
-- Experts from AWS and major tech organizations shared **best practices** in modern application design.  
-- Through real-world case studies, I gained a deeper understanding of applying **DDD** and **Event-Driven Architecture** to large projects.  
+#### Learning from Experienced Speakers
+- The three sessions by **Khang Duong**, **Nguyen Lam Anh**, and **Nghi** progressed smoothly from high-level production mindset (*Prototype → Production*), to enterprise platform design (*Amazon Bedrock AgentCore*), to hands-on orchestration (*Strands Agents*).
+- Through concrete examples, I saw clearly why production AI depends on cloud architecture, security, and observability together.
 
-#### Hands-on technical exposure
-- Participating in **event storming** sessions helped me visualize how to **model business processes** into domain events.  
-- Learned how to **split microservices** and define **bounded contexts** to manage large-system complexity.  
-- Understood trade-offs between **synchronous and asynchronous communication** and integration patterns like **pub/sub, point-to-point, streaming**.  
+#### Hands-on Technical Experience
+- Walked through the live `User → FastAPI → Strands Router → qa_agent / ticket_agent → API Response` diagram showing controlled routing instead of unconstrained loops.
+- Learned how **FAISS** grounds policy lookups (`search_policy`) to curb hallucinations.
+- Internalized the **Secure – Reliable – Scalable** pillars for evaluating any cloud workload beyond AI alone.
 
-#### Leveraging modern tools
-- Explored **Amazon Q Developer**, an AI tool for SDLC support from planning to maintenance.  
-- Learned to **automate code transformation** and pilot serverless with **AWS Lambda** to improve productivity.  
+#### Applying Modern Tools
+- Explored **Amazon Bedrock AgentCore** and the **Strands Agents SDK** for building enterprise-grade agent workflows.
+- Saw directly how modern AI tooling aligns with core AWS practices like least-privilege IAM, structured logging, and budget alerts.
 
-#### Networking and discussions
-- The workshop offered opportunities to exchange ideas with experts, peers, and business teams, enhancing the **ubiquitous language** between business and tech.  
-- Real-world examples reinforced the importance of the **business-first approach** rather than focusing solely on technology.  
+#### Networking and Discussion
+- The session offered direct Q&A with speakers, mentors, and fellow **FCAJ** members inside AWS Vietnam's event hall.
+- Discussions helped me tie security, reliability, and cost-control insights straight back to my **Zombie Slayer** serverless project.
 
-#### Lessons learned
-- Applying DDD and event-driven patterns reduces **coupling** while improving **scalability** and **resilience**.  
-- Modernization requires a **phased approach** with **ROI measurement**; rushing the process can be risky.  
-- AI tools like Amazon Q Developer can significantly **boost productivity** when integrated into the current workflow.  
+#### Lessons Learned
+- Taking AI or any cloud system from **prototype** to **production** relies just as much on **security, reliability, and scalability** as on core features.
+- The **Router + Specialized Sub-Agents** pattern (**Strands Agents**) reduces complexity, curbs hallucinations, and enforces tight tool permissions.
+- Managed platforms like **Amazon Bedrock AgentCore** cut operational boilerplate dramatically when paired with **least privilege** and **observability**.
 
-#### Some event photos
-*Add your event photos here*  
+#### Event Photos
 
-> Overall, the event not only provided technical knowledge but also helped me reshape my thinking about application design, system modernization, and cross-team collaboration.
+![Khang Duong - From Prototype to Production](/images/4-EventParticipated/event2-khang-duong.jpg)
+
+![Nguyen Lam Anh - AI in Enterprise & Amazon Bedrock AgentCore](/images/4-EventParticipated/event2-nguyen-lam-anh.jpg)
+
+![Nghi - Strands: Controlled Agent Orchestration](/images/4-EventParticipated/event2-nghi-strands.jpg)
+
+Overall, the event not only strengthened my technical knowledge of AI Agents on AWS, but also sharpened how I think about designing secure, controllable, production-ready cloud systems.

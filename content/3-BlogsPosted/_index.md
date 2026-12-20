@@ -1,22 +1,18 @@
 ---
 title: "Blogs Posted"
-date: 2024-01-01
+date: 2026-12-20
 weight: 3
 chapter: false
 pre: " <b> 3. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
+Below are **3 technical blog posts** capturing real-world engineering lessons learned while building, securing, and monitoring the **Zombie Slayer Serverless WebGL on AWS** platform for the [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj) community.
 
-This section will list and introduce the blogs you have posted to [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj). For example:
+### [Blog 1 - Building a Serverless Game Backend with AWS SAM, API Gateway HTTP API v2, Lambda & DynamoDB](3.1-blog1/)
+How to replace always-on game servers with a 100% serverless backend (11 Node.js 20 Lambdas, 5 `PAY_PER_REQUEST` DynamoDB tables, 2 GSIs, 1-hour TTL) managed inside a single `template.yaml`, including fixing the recursive `.aws-sam/` packaging hang during `sam build`.
 
-###  [Blog 1 - SESSION POLICIES IN AMAZON EKS POD IDENTITY](3.1-Blog1/)
-This blog introduces the newly added session policies feature in Amazon EKS Pod Identity, which allows you to narrow IAM permissions flexibly and precisely for each pod without needing to create multiple separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
+### [Blog 2 - Securing Unity WebGL: Google OAuth 2.0 PKCE with Cognito Managed Login v2 & Server-Side Anti-Cheat](3.2-blog2/)
+Deep dive into two real browser-game security challenges: popup Google OAuth 2.0 + PKCE with reliable account switching (`ManagedLoginVersion: 2`, `PreSignUp_SignUp` guard, silent iframe logout), and replacing client-side reward calls with TTL-backed `POST /match/start` → `POST /match/finish` session verification.
 
-###  [Blog 2 - ...](3.2-Blog2/)
-This blog introduces the newly added session policies feature in Amazon EKS Pod Identity, which allows you to narrow IAM permissions flexibly and precisely for each pod without needing to create multiple separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
-
-###  [Blog 3 - ...](3.3-Blog3/)
-This blog introduces the newly added session policies feature in Amazon EKS Pod Identity, which allows you to narrow IAM permissions flexibly and precisely for each pod without needing to create multiple separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
+### [Blog 3 - Serverless Game Analytics & Cost Control on AWS: SQS, Data Firehose, Glue, Athena & CloudWatch](3.3-blog3/)
+Step-by-step guide to building a decoupled telemetry pipeline (`SQS + DLQ → Lambda → Data Firehose → AES-256 S3 → Glue → Athena`) with 3 real SQL balancing queries, paired with CloudWatch Dashboard, 6 Alarms, SNS, and a $5/month AWS Budget guardrail.

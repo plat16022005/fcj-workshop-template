@@ -1,40 +1,91 @@
 ---
-title : "Create a gateway endpoint"
-date : 2024-01-01 
-weight : 1
-chapter : false
-pre : " <b> 5.3.1 </b> "
+title: "Infrastructure as Code with AWS SAM"
+date: 2026-12-20
+weight: 1
+chapter: false
+pre: " <b> 5.3.1. </b> "
 ---
 
-1. Open the [Amazon VPC console](https://us-east-1.console.aws.amazon.com/vpc/home?region=us-east-1#Home:)
-2. In the navigation pane, choose **Endpoints**, then click **Create Endpoint**:
+The entire **Zombie Slayer** backend lives in `aws-backend/template.yaml` using the `AWS::Serverless-2016-10-31` transform. Instead of clicking through 16 AWS Console pages manually, every resource is version-controlled, parameterized, and reproducible.
 
-{{% notice note %}}
-You will see **6 existing VPC endpoints** that support **AWS Systems Manager (SSM)**. These endpoints were deployed automatically by the **CloudFormation Templates** for this workshop.
+## 1. Template Parameters & Conditions
+
+The template exposes safe optional parameters so the same file works in Free Tier development or WAF-hardened production:
+
+| Parameter | Default | Purpose |
+|---|---|---|
+| `GoogleClientId` | `""` | Google OAuth 2.0 Web Client ID |
+| `GoogleClientSecret` | `""` (`NoEcho: true`) | Google OAuth 2.0 Client Secret (masked in CloudFormation) |
+| `CognitoDomainPrefix` | `"zombie-slayer-auth"` | Prefixed with `${AWS::AccountId}` for global uniqueness |
+| `EnableWaf` | `"false"` | Toggles `ZombieSlayerWebACL` on Cognito (extra cost when `true`) |
+| `AlertEmail` | `""` | Optional email subscribed to `AlertSnsTopic` |
+| `MonthlyBudgetLimitUsd` | `5` | Monthly AWS Budget alert threshold in USD |
+
+Three conditions control optional resources cleanly:
+
+```yaml
+Conditions:
+  HasGoogleOAuth: !And
+    - !Not [!Equals [!Ref GoogleClientId, ""]]
+    - !Not [!Equals [!Ref GoogleClientSecret, ""]]
+  IsWafEnabled: !Equals [!Ref EnableWaf, "true"]
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+```
+
+{{% notice tip %}}
+Using `!If [HasGoogleOAuth, [COGNITO, !Ref GoogleIdentityProvider], [COGNITO]]` on `SupportedIdentityProviders` avoids CloudFormation validation errors when deploying without Google OAuth credentials and prevents duplicate `COGNITO` entries.
 {{% /notice %}}
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/endpoints.png)
+## 2. Global Lambda Runtime Settings
 
-3. In the Create endpoint console:
-+ Specify name of the endpoint: ```s3-gwe```
-+ In service category, choose **AWS services**
+All 11 Lambda functions share a clean Node.js 20 ESM configuration:
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/create-s3-gwe1.png)
+```yaml
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 10
+    MemorySize: 256
+```
 
-+ In **Services**, type ```s3``` in the search box and choose the service with type **gateway**
+`AnalyticsProcessorFunction` overrides `Timeout: 30` to comfortably handle SQS batches of up to 10 records when forwarding to Amazon Data Firehose.
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/services.png)
+## 3. Core Resource Groups in `template.yaml`
 
-+ For VPC, select **VPC Cloud** from the drop-down.
-+ For **Configure route tables**, select the route table that is already associated with **two subnets** (note: this is not the main route table for the VPC, but a second route table created by CloudFormation).
+### Identity Layer (Amazon Cognito)
+- `ZombieSlayerUserPool` (`UsernameAttributes: [email]`, `AutoVerifiedAttributes: [email]`) wired to `PreSignUpFunction`.
+- `ZombieSlayerUserPoolDomain` configured with **`ManagedLoginVersion: 2`** so OAuth query parameters like `prompt=select_account` pass through reliably to Google.
+- `ZombieSlayerAppClient` configured as a public client (`GenerateSecret: false`) supporting `ALLOW_USER_PASSWORD_AUTH`, `ALLOW_REFRESH_TOKEN_AUTH`, and Authorization Code + PKCE (`code` flow).
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/vpc.png)
+### API Layer (API Gateway HTTP API v2)
+- `ZombieSlayerHttpApi` defines global throttling (`ThrottlingBurstLimit: 40`, `ThrottlingRateLimit: 20`), CORS headers, and `CognitoAuthorizer` validating JWT issuer and audience on all protected routes.
 
-+ **For Policy**, leave the default option, **Full Access**, to allow full access to the service. You will deploy **a VPC endpoint policy** in a later lab module to demonstrate restricting access to **S3 buckets** based on policies.
+### Data Layer (5 DynamoDB Tables)
+- `UsersTable` (`PK: userId`) — Player profile, gold, unlocked levels, owned characters, weapon upgrades, stats.
+- `UsernamesTable` (`PK: usernameLower`) — Enforces case-insensitive unique display names.
+- `MatchSessionsTable` (`PK: matchId`, **TTL enabled on `ttl`**) — Active match sessions expiring automatically after 1 hour.
+- `LeaderboardTable` (`PK: userId`) with 2 GSIs:
+  - `GlobalScoreIndex` (`boardKey` / `score`)
+  - `WeeklyScoreIndex` (`weeklyKey` / `weeklyScore`)
+- `QuestsTable` (`PK: userId`) — Daily quest progress, check-in streaks, and reward claim status.
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/policy.png)
+### Serverless Compute (11 Lambda Functions)
+| Function | Handler | Auth | Purpose |
+|---|---|---|---|
+| `PreSignUpFunction` | `src/preSignup.handler` | Cognito Trigger | Auto-confirms native email sign-ups |
+| `AuthFunction` | `src/auth.handler` | Public | Register, login, refresh, OTP forgot-password, OAuth config & code exchange |
+| `ProfileFunction` | `src/profile.handler` | JWT | `GET /profile`, `POST /profile`, `POST /profile/upgrade` |
+| `MatchFunction` | `src/match.handler` | JWT | Anti-cheat `POST /match/start` & `POST /match/finish` |
+| `LeaderboardFunction` | `src/leaderboard.handler` | JWT | Score submission & top global/weekly queries |
+| `ShopFunction` | `src/shop.handler` | JWT | Catalog, character unlock/select, weapon upgrade |
+| `QuestsFunction` | `src/quests.handler` | JWT | Daily check-in, quest progress, reward claims |
+| `ConfigFunction` | `src/config.handler` | Public | Fallback API read of `game-config.json` from S3 |
+| `SchedulerFunction` | `src/scheduler.handler` | EventBridge | Daily reset & weekly Top 3 gold payout |
+| `AnalyticsIngestFunction` | `src/analytics.ingestHandler` | JWT | Enqueues gameplay telemetry into SQS |
+| `AnalyticsProcessorFunction` | `src/analytics.processHandler` | SQS Batch | Sends batches to Data Firehose with partial failure reporting |
 
-+ Do not add a tag to the VPC endpoint at this time.
-+ Click **Create endpoint**, then click x after receiving a successful creation message.
-
-![endpoint](/images/5-Workshop/5.3-S3-vpc/complete.png)
+### Storage, CDN, Analytics & Observability
+- `RemoteConfigBucket` + `RemoteConfigOAC` + `RemoteConfigCDN`
+- `WebGLBucket` + `WebGLOAC` + `WebGLCDN`
+- `AnalyticsQueue` + `AnalyticsDLQ` + `AnalyticsDataBucket` (AES-256, 90-day expiry) + `AnalyticsDeliveryStream` + `AnalyticsGlueDatabase` + `AnalyticsEventsTable` + `AnalyticsAthenaWorkGroup` + 3 `AWS::Athena::NamedQuery` resources
+- `AlertSnsTopic` + 6 `AWS::CloudWatch::Alarm` resources + `OpsDashboard` + `MonthlyFreeTierBudget`

@@ -5,17 +5,12 @@ weight: 1
 chapter: false
 ---
 
-    
 # Internship Report
-
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
 
 ### Student Information:
 &emsp; **Full Name:** Pham Le Anh Tuan
 
-&emsp; **Phone Number:** 0933577076 
+&emsp; **Phone Number:** 0933577076
 
 &emsp; **Email:** phamleanhtuan16022005@gmail.com
 

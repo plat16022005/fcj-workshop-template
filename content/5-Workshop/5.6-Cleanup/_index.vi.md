@@ -1,37 +1,60 @@
 ---
-title : "Dọn dẹp tài nguyên"
-date : 2024-01-01
-weight : 6
-chapter : false
-pre : " <b> 5.6. </b> "
+title: "Dọn dẹp tài nguyên & Tổng kết"
+date: 2026-12-20
+weight: 6
+chapter: false
+pre: " <b> 5.6. </b> "
 ---
 
-#### Dọn dẹp tài nguyên
+Khi hoàn tất việc thực hành hoặc chấm báo cáo workshop, hãy xóa sạch các tài nguyên AWS đã triển khai để giữ tài khoản gọn gàng và tránh phát sinh chi phí ngoài ý muốn.
 
-Xin chúc mừng bạn đã hoàn thành xong lab này!
-Trong lab này, bạn đã học về các mô hình kiến trúc để truy cập Amazon S3 mà không sử dụng Public Internet.
+## 1. Làm rỗng các S3 Bucket
 
-+ Bằng cách tạo Gateway endpoint, bạn đã cho phép giao tiếp trực tiếp giữa các tài nguyên EC2 và Amazon S3, mà không đi qua Internet Gateway.
-Bằng cách tạo Interface endpoint, bạn đã mở rộng kết nối S3 đến các tài nguyên chạy trên trung tâm dữ liệu trên chỗ của bạn thông qua AWS Site-to-Site VPN hoặc Direct Connect.
+CloudFormation không thể xóa S3 bucket khi bên trong vẫn còn file. Trước tiên hãy lấy tên 3 bucket từ stack outputs và xóa toàn bộ dữ liệu bên trong:
 
-#### Dọn dẹp
-1. Điều hướng đến Hosted Zones trên phía trái của bảng điều khiển Route 53. Nhấp vào tên của  s3.us-east-1.amazonaws.com zone. Nhấp vào Delete và xác nhận việc xóa bằng cách nhập từ khóa "delete".
+```powershell
+$region = "ap-southeast-1"
+$stack  = "zombie-slayer-backend"
 
-![hosted zone](/images/5-Workshop/5.6-Cleanup/delete-zone.png)
+$buckets = aws cloudformation describe-stacks `
+  --stack-name $stack `
+  --region $region `
+  --query "Stacks[0].Outputs[?contains(OutputKey,'BucketName')].OutputValue" `
+  --output text
 
-2. Disassociate Route 53 Resolver Rule - myS3Rule from "VPC Onprem" and Delete it. 
+foreach ($b in ($buckets -split "\s+")) {
+  if ($b) {
+    Write-Host "Emptying s3://$b ..."
+    aws s3 rm "s3://$b" --recursive --region $region
+  }
+}
+```
 
-![hosted zone](/images/5-Workshop/5.6-Cleanup/vpc.png)
+## 2. Xóa AWS SAM Stack
 
-4.Mở console của CloudFormation và xóa hai stack CloudFormation mà bạn đã tạo cho bài thực hành này:
-+ PLOnpremSetup
-+ PLCloudSetup
+Gỡ bỏ toàn bộ 16 dịch vụ AWS đã tích hợp (Cognito, API Gateway, 11 hàm Lambda, 5 bảng DynamoDB, 2 distribution CloudFront, lịch EventBridge Scheduler, SQS, Firehose, Glue, Athena, CloudWatch Dashboard/Alarms, SNS và Budget) chỉ bằng một lệnh:
 
-![delete stack](/images/5-Workshop/5.6-Cleanup/delete-stack.png)
+```powershell
+sam delete --stack-name zombie-slayer-backend --region ap-southeast-1
+```
 
-5. Xóa các S3 bucket
+## 3. Dọn dẹp cấu hình ngoài & cục bộ (Tùy chọn)
 
-+ Mở bảng điều khiển S3
-+ Chọn bucket chúng ta đã tạo cho lab, nhấp chuột và xác nhận là empty. Nhấp Delete và xác nhận delete.
-+ 
-![delete s3](/images/5-Workshop/5.6-Cleanup/delete-s3.png)
+- **Google Cloud Console:** Thu hồi hoặc xóa OAuth 2.0 Web Client nếu không còn sử dụng Đăng nhập Google.
+- **CloudWatch Log Groups:** Kiểm tra và xóa các log group `/aws/lambda/zombie-slayer-backend-*` nếu muốn dọn sạch hoàn toàn lịch sử log.
+- **Thư mục cục bộ:** Có thể xóa `aws-backend/.aws-sam/` và `Build/WebGL/` bất cứ lúc nào (`sam build` sẽ tự tạo lại `.aws-sam/`).
+
+## 4. Tổng kết Workshop & Bài học kinh nghiệm
+
+Qua dự án này, **Zombie Slayer** đã chuyển mình từ một game Unity 2D độc lập thành một nền tảng game serverless hoàn chỉnh trên AWS:
+
+- **Kỷ luật Infrastructure as Code:** Quản lý 16 dịch vụ AWS trong `aws-backend/template.yaml` loại bỏ sai lệch khi cấu hình thủ công và giúp triển khai lại nhất quán.
+- **Xử lý lỗi OAuth thực tế:** Phát hiện điều kiện bảo vệ trigger `PreSignUp` (`event.triggerSource === "PreSignUp_SignUp"`) và nâng cấp Cognito lên `ManagedLoginVersion: 2` giúp popup chọn tài khoản Google hoạt động ổn định.
+- **Chống gian lận phía Server:** Thay thế API cộng thưởng trực tiếp từ client bằng phiên đấu có TTL (`POST /match/start` → `POST /match/finish`) bảo vệ tính toàn vẹn của kinh tế game.
+- **Phân tích dữ liệu & Live Ops tách biệt:** Đẩy telemetry qua SQS (+ DLQ) → Firehose → S3 → Glue → Athena cho phép truy vấn SQL cân bằng game mà không tăng độ trễ API.
+- **Tối ưu bảo mật & chi phí:** S3 private + CloudFront OAC, IAM phân quyền tối thiểu, mã hóa AES-256, CloudWatch Alarms, SNS, AWS Budgets ($5/tháng) và WAFv2 tùy chọn tuân thủ tốt các nguyên tắc AWS Well-Architected.
+
+### Hướng phát triển tiếp theo
+- **Tự động hóa CI/CD:** Thiết lập GitHub Actions dùng OIDC federation để tự động chạy `npm run check`, `sam deploy` và `deploy-webgl.ps1` khi gộp code vào nhánh `main`.
+- **Tên miền riêng & ACM TLS:** Gắn tên miền tùy chỉnh (Route 53 + AWS Certificate Manager) cho `WebGLCDN` và `ZombieSlayerHttpApi`.
+- **Multiplayer thời gian thực:** Mở rộng chế độ phối hợp co-op bằng API Gateway WebSockets hoặc Amazon GameLift.

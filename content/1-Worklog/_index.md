@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 1. </b> "
 ---
 
-**On this page**, I record my worklog throughout the internship as a **Cloud Engineer**. I completed the program in **12 weeks** (from October 1, 2026 to January 1, 2027) at **Amazon Web Services Viet Nam Company Limited**. During these weeks, I studied and practiced AWS cloud services, Infrastructure as Code (IaC), containerization, Kubernetes, CI/CD, and system monitoring.
+**On this page**, I record my worklog throughout the internship as a **Cloud Engineer** from **October 1, 2026 to December 18, 2026** (12 weeks) at **Amazon Web Services Viet Nam Company Limited**. During these weeks, I studied and practiced AWS Core services, VPC networking, Serverless IaC with AWS SAM, Amazon Cognito & Google OAuth 2.0 PKCE, DynamoDB, S3/CloudFront OAC, EventBridge Scheduler, SQS/Firehose/Glue/Athena analytics pipelines, CloudWatch/SNS/AWS Budgets observability, IAM/WAFv2 security, and applied everything directly to the **Zombie Slayer** Unity WebGL serverless project on AWS.
 
 
 Typically, and as a standard, a worklog is carried out over about 3 months (throughout the internship period) with weekly contents as follows:
@@ -15,23 +15,22 @@ Typically, and as a standard, a worklog is carried out over about 3 months (thro
 
 **Week 2:** [IAM Access Management, AWS CLI Configuration & Amazon EC2 Hands-on](1.2-week2/)
 
-**Week 3:** [Compute (EC2), Storage (S3, EBS), and Database (RDS)](1.3-week3/)
+**Week 3:** [Amazon S3 Storage, Bucket Policies & CloudFront OAC Delivery](1.3-week3/)
 
-**Week 4:** [Advanced VPC Networking, Routing, NAT Gateway, and Security](1.4-week4/)
+**Week 4:** [Amazon VPC Networking, Network Security & API Gateway HTTP API v2](1.4-week4/)
 
-**Week 5:** [Infrastructure as Code (IaC) with Terraform and CloudFormation](1.5-week5/)
+**Week 5:** [Serverless Compute with AWS Lambda (Node.js 20) & Amazon DynamoDB](1.5-week5/)
 
-**Week 6:** [Building Terraform Modules and Infrastructure Automation](1.6-week6/)
+**Week 6:** [Infrastructure as Code (IaC) with AWS CloudFormation & AWS SAM](1.6-week6/)
 
-**Week 7:** [Application Containerization with Docker and Amazon ECR](1.7-week7/)
+**Week 7:** [Player Authentication with Amazon Cognito, JWT Authorizer & Unity Integration](1.7-week7/)
 
-**Week 8:** [Deploying Containerized Applications with Amazon ECS & AWS Fargate](1.8-week8/)
+**Week 8:** [Game Backend Features (Shop, Leaderboard, Quests), EventBridge Scheduler & Remote Config](1.8-week8/)
 
-**Week 9:** [Deploying and Managing Kubernetes on AWS with Amazon EKS](1.9-week9/)
+**Week 9:** [Unity WebGL Hosting on S3 + CloudFront, UI Redesign & Deployment Automation](1.9-week9/)
 
-**Week 10:** [Building Automated CI/CD Pipelines with GitHub Actions and AWS CodePipeline](1.10-week10/)
+**Week 10:** [Google OAuth 2.0 PKCE (Managed Login v2), Forgot Password OTP & Anti-Cheat Sessions](1.10-week10/)
 
-**Week 11:** [System Monitoring, Logging, and Alerting with CloudWatch and Grafana](1.11-week11/)
+**Week 11:** [Serverless Game Analytics Pipeline with SQS, Data Firehose, AWS Glue & Amazon Athena](1.11-week11/)
 
-**Week 12:** [Cost Optimization, Workshop Completion, and Internship Report](1.12-week12/)
-
+**Week 12:** [CloudWatch Monitoring, SNS/Budgets Alerts, IAM/WAFv2 Security, Technical Blogs & Final Report](1.12-week12/)

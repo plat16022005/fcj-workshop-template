@@ -1,31 +1,51 @@
 ---
 title: "Blog 2"
-date: 2024-01-01
-weight: 1
+date: 2026-12-05
+weight: 2
 chapter: false
 pre: " <b> 3.2. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
 
-# SESSION POLICIES IN AMAZON EKS POD IDENTITY
+# Securing Unity WebGL: Google OAuth 2.0 PKCE with Cognito Managed Login v2 & Server-Side Anti-Cheat
 
-Amazon EKS Pod Identity has recently added the session policies feature, allowing you to narrow IAM permissions flexibly and precisely for each pod without needing to create many separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
+When you ship a Unity game to WebGL, every line of client logic executes inside the player's browser. That creates two practical security challenges: **making Google Sign-In smooth without trapping users in a stale account**, and **stopping players from forging gold or level-unlock requests**. Here is how I solved both in **Zombie Slayer**.
 
-Key points to know:
+## 1. The `PreSignUp` Trigger Trap with Federated Google Logins
 
-* A session policy is an inline IAM policy specified when creating or updating a Pod Identity association.
-* Effective permissions = intersection between the IAM role permissions and the session policy → the session policy can only narrow permissions, not expand them.
-* Helps avoid over-permissioning when reusing a single IAM role for multiple workloads with different needs.
-* Supports both same-account and cross-account (via IAM role chaining).
-* Significantly reduces the number of IAM roles that need to be managed, helping avoid hitting IAM quota limits in large clusters.
-* Easily configured through the AWS Management Console, AWS CLI, or AWS SDK when creating an association between a Kubernetes ServiceAccount and an IAM role.
+To let native email/password sign-ups enter the game right away, I attached a `PreSignUpFunction` Lambda trigger setting `autoConfirmUser = true`. Everything worked smoothly — until Google federation was enabled.
 
-This feature is especially useful when you have many applications running on the same IAM role but need different permission restrictions (for example: one pod only reads a specific S3 bucket, another pod only calls certain APIs).
+When a user signs in via **Google**, Cognito invokes the exact same `PreSignUp` Lambda with `triggerSource` set to `PreSignUp_ExternalProvider`. Unconditionally setting `autoConfirmUser = true` causes Cognito to reject federated sign-ins. The clean fix in `src/preSignup.mjs`:
 
-...Image...
+```javascript
+export const handler = async (event) => {
+  if (event.triggerSource === "PreSignUp_SignUp") {
+    event.response.autoConfirmUser = true;
+    event.response.autoVerifyEmail = true;
+  }
+  return event;
+};
+```
 
-...Link...
+## 2. Why `ManagedLoginVersion: 2` Matters for Google Account Switching
 
-...Guide...
+Another subtle bug surfaced when testing the `500×650` Google popup (`GoogleAuthBridge.jslib` + `postMessage`): after signing in with Google Account A once and logging out, clicking Google Sign-In again **silently reused Account A with no account picker**.
+
+The root cause was that **classic Cognito Hosted UI (`ManagedLoginVersion: 1`) strips `prompt=select_account`** before redirecting to Google. Upgrading `ZombieSlayerUserPoolDomain` to **`ManagedLoginVersion: 2`** with default Managed Login branding — combined with silent iframe logout (`window.__zsSilentCognitoLogout`) — preserves `&prompt=select_account` all the way to `accounts.google.com` so players can switch accounts freely.
+
+## 3. Built-in Forgot Password OTP Recovery
+
+Alongside Google OAuth 2.0 + PKCE (`GET /auth/oauth-config`, `POST /auth/google/exchange`), email/password users get an in-game **Forgot Password OTP** flow inside `StartGame.unity` powered by `POST /auth/forgot-password` and `POST /auth/confirm-forgot-password`, eliminating the need for a separate SMTP server.
+
+## 4. Server-Side Anti-Cheat with DynamoDB TTL
+
+Early prototypes let the browser call `POST /profile/gold` and `PATCH /profile/level` directly. Anyone opening browser DevTools could POST `{"gold": 999999}` in three seconds.
+
+I **removed both legacy routes completely** (verified `HTTP 404`) and replaced them with a two-step server-verified session flow on `MatchSessionsTable` (DynamoDB with **1-hour TTL**):
+
+1. **Match Start:** Unity calls `POST /match/start { level }`. The server creates a unique `matchId` tied to the caller's JWT `sub`, storing `startedAt` and `ttl = now + 3600`.
+2. **Match Finish:** Unity calls `POST /match/finish { matchId, kills, score }`. The server validates ownership, blocks replay calls, verifies elapsed duration against server time, reads reward multipliers from S3, and computes gold/level unlocks atomically.
+3. **Zero Cleanup Jobs:** DynamoDB TTL automatically removes abandoned match sessions after one hour.
+
+## 5. Key Takeaway
+
+For browser games, the golden rule holds: **never trust client-computed rewards**. Pairing Cognito `ManagedLoginVersion: 2` (OAuth 2.0 PKCE) with TTL-backed server-verified match sessions keeps **Zombie Slayer** frictionless to join and resilient against tampering.

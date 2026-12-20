@@ -1,99 +1,86 @@
 ---
-title : "VPC Endpoint Policies"
-date : 2024-01-01
-weight : 5
-chapter : false
-pre : " <b> 5.5. </b> "
+title: "Security, IAM, Monitoring & Cost Control"
+date: 2026-12-20
+weight: 5
+chapter: false
+pre: " <b> 5.5. </b> "
 ---
 
-When you create an interface or gateway endpoint, you can attach an endpoint policy to it that controls access to the service to which you are connecting. A VPC endpoint policy is an IAM resource policy that you attach to an endpoint. If you do not attach a policy when you create an endpoint, AWS attaches a default policy for you that allows full access to the service through the endpoint.
+Production-readiness goes beyond working APIs. This section documents how **Zombie Slayer** enforces least-privilege IAM, protects S3 data, monitors system health, and keeps monthly spending inside Free Tier guardrails.
 
-You can create a policy that restricts access to specific S3 buckets only. This is useful if you only want certain S3 Buckets to be accessible through the endpoint.
+## 1. IAM & Least-Privilege Security
 
-In this section you will create a VPC endpoint policy that restricts access to the S3 bucket specified in the VPC endpoint policy.
+Every serverless component receives only the exact permissions it needs:
 
-![endpoint diagram](/images/5-Workshop/5.5-Policy/s3-bucket-policy.png)
+| Component | Granted Permissions | Protection Pattern |
+|---|---|---|
+| `MatchFunction` | CRUD on `MatchSessionsTable` & `UsersTable`; Read-only on `RemoteConfigBucket` | Cannot touch `LeaderboardTable`, `QuestsTable`, or analytics buckets |
+| `LeaderboardFunction` | CRUD on `LeaderboardTable`; Read-only on `UsersTable` | Cannot modify player gold or unlocked levels |
+| `ConfigFunction` | Read-only on `RemoteConfigBucket` | Zero DynamoDB access |
+| `AnalyticsIngestFunction` | `SQSSendMessagePolicy` on `AnalyticsQueue` only | Cannot write directly to S3 or DynamoDB |
+| `AnalyticsProcessorFunction` | `firehose:PutRecord` / `PutRecordBatch` on `AnalyticsDeliveryStream` only | Scoped to a single delivery stream ARN |
+| `FirehoseDeliveryRole` | S3 read/write scoped strictly to `AnalyticsDataBucket` | Cannot access WebGL or Remote Config buckets |
+| `PreSignUpPermission` | `lambda:InvokeFunction` from `cognito-idp.amazonaws.com` | Confused Deputy protection via `SourceArn` |
+| `AlertSnsTopicPolicy` | `sns:Publish` from `cloudwatch.amazonaws.com` & `budgets.amazonaws.com` | Confused Deputy protection via `aws:SourceAccount` |
 
-#### Connect to an EC2 instance and verify connectivity to S3
+### S3 & Transport Security
+- **Block Public Access** is enabled (`true` on all four flags) across `WebGLBucket`, `RemoteConfigBucket`, and `AnalyticsDataBucket`.
+- **CloudFront OAC (`sigv4`)** restricts bucket reads strictly to each distribution's `AWS:SourceArn`.
+- **Encryption & HTTPS-Only:** `AnalyticsDataBucket` enforces **AES-256** server-side encryption and includes an explicit `DenyInsecureTransport` policy denying any request where `aws:SecureTransport` is `false`.
 
-1. Start a new AWS Session Manager session on the instance named Test-Gateway-Endpoint. From the session, verify that you can list the contents of the bucket you created in Part 1: Access S3 from VPC:
+## 2. Optional Edge Protection (AWS WAFv2)
 
-```
-aws s3 ls s3://\<your-bucket-name\>
-```
-![test](/images/5-Workshop/5.5-Policy/test1.png)
+`template.yaml` includes an optional `AWS::WAFv2::WebACL` (`ZombieSlayerWebACL`) attached to Cognito User Pool:
+- **`RateLimitPerIp`:** Blocks IPs exceeding `500` requests per 5 minutes.
+- **`AWSManagedRulesCommonRuleSet`:** Protects against common OWASP exploits and bad bots.
 
-The bucket contents include the two 1 GB files uploaded in earlier.
+{{% notice info %}}
+**Cost-Aware Default:** `EnableWaf` defaults to `"false"` so the stack stays within the AWS Free Tier. Flip it on for security demos by passing `-EnableWaf "true"` to `configure-google-auth.ps1`.
+{{% /notice %}}
 
-2. Create a new S3 bucket; follow the naming pattern you used in Part 1, but add a '-2' to the name. Leave other fields as default and click create
+## 3. CloudWatch Dashboard & 6 Alarms
 
-![create bucket](/images/5-Workshop/5.5-Policy/create-bucket.png)
+The stack provisions **`ZombieSlayer-Ops-Dashboard`** with 6 real-time widgets:
+1. API Gateway Requests & Errors (`Count`, `4xx`, `5xx`)
+2. API Gateway Latency (`Latency`, `IntegrationLatency`)
+3. Lambda Errors (`Auth`, `Profile`, `Match`, `AnalyticsIngest`)
+4. Lambda Duration Avg (`Auth`, `Profile`, `Match`, `AnalyticsIngest`)
+5. DynamoDB Consumed Capacity (`UsersTable`, `MatchSessionsTable`)
+6. Analytics SQS Queue & DLQ Depth
 
-Successfully create bucket
+Six automated **CloudWatch Alarms** publish straight to **`AlertSnsTopic`**:
 
-![Success](/images/5-Workshop/5.5-Policy/create-bucket-success.png)
+| Alarm Name | Metric & Threshold | Evaluation Window |
+|---|---|---|
+| `Api5xxAlarm` | API Gateway `5xx >= 5` | 1 × 5 minutes |
+| `AuthFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 minutes |
+| `AuthFunctionDurationAlarm` | Lambda `Duration Avg > 3000 ms` | 2 × 5 minutes |
+| `ProfileFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 minutes |
+| `MatchFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 minutes |
+| `AnalyticsDlqAlarm` | SQS DLQ `ApproximateNumberOfMessagesVisible >= 1` | 1 × 5 minutes |
 
-3. Navigate to: Services > VPC > Endpoints, then select the Gateway VPC endpoint you created earlier. Click the Policy tab. Click Edit policy.
+## 4. Cost Control with AWS Budgets
 
-![policy](/images/5-Workshop/5.5-Policy/policy1.png)
+To prevent surprise bills, `MonthlyFreeTierBudget` (`zombie-slayer-backend-monthly-budget`) monitors monthly spend against a **$5 USD** limit and notifies `AlertSnsTopic` on two triggers:
+- **ACTUAL spend > 80%** ($4.00)
+- **FORECASTED spend > 100%** ($5.00)
 
-The default policy allows access to all S3 Buckets through the VPC endpoint.
+## 5. Infrastructure Deployment Cost Estimation (`ap-southeast-1`)
 
-4. In Edit Policy console, copy & Paste the following policy, then replace yourbucketname-2 with your 2nd bucket name. This policy will allow access through the VPC endpoint to your new bucket, but not any other bucket in Amazon S3. Click Save to apply the policy.
+Below is the estimated monthly cost of running all **16 active AWS serverless services** in **Zombie Slayer** (`ap-southeast-1`, Singapore), comparing a **Demo / Student scale (< 500 MAU, Free Tier)** with a **small-to-mid Production scale (~10,000 MAU, ~2M API requests/month, ~50 GB WebGL egress, ~200 MB telemetry/month after the initial 12-month Free Tier)**:
 
-```
-{
-  "Id": "Policy1631305502445",
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "Stmt1631305501021",
-      "Action": "s3:*",
-      "Effect": "Allow",
-      "Resource": [
-      				"arn:aws:s3:::yourbucketname-2",
-       				"arn:aws:s3:::yourbucketname-2/*"
-       ],
-      "Principal": "*"
-    }
-  ]
-}
-```
+| Service Category | AWS Service & Configuration | Demo / Student (< 500 MAU) | Production (~10,000 MAU) | Pricing Basis |
+|---|---|---:|---:|---|
+| **Compute** | **AWS Lambda** (11 functions, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 | Always Free: 1M requests + 400,000 GB-s/month |
+| **API Layer** | **API Gateway HTTP API v2** (JWT Authorizer, throttling) | $0.00 – $0.10 | ~$2.00 | $1.00 / 1M requests (12-mo Free Tier: 1M/mo) |
+| **Database** | **Amazon DynamoDB** (5 `PAY_PER_REQUEST` tables, 2 GSIs, 1h TTL) | $0.00 | ~$1.75 | Always Free: 25 GB; est. ~3M reads / 1M writes |
+| **Identity** | **Amazon Cognito** (`ESSENTIALS`, Google IdP, OTP) | $0.00 | $0.00 | Always Free up to 10,000 MAUs ($0.015/MAU after) |
+| **Storage & CDN** | **Amazon S3** (3 buckets) + **2 CloudFront Distributions** (OAC) | $0.00 – $0.05 | ~$0.05 | CloudFront Always Free: 1 TB egress + 10M HTTP req/mo |
+| **Live Ops & Queue** | **EventBridge Scheduler** + **SQS** (`AnalyticsQueue` + DLQ) | $0.00 | $0.00 | Always Free: 14M schedules/mo & 1M SQS req/mo |
+| **Analytics Lake** | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 | NDJSON w/ 90-day S3 expiry; ~50–100 SQL queries |
+| **Monitoring & Budgets** | **CloudWatch** (Dashboard, 6 Alarms, Logs) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 | Always Free: 3 dashboards, 10 alarms, 5 GB logs, 2 budgets |
+| **Security & IaC** | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 | Included at no extra charge |
+| **Edge Protection *(opt.)*** | **AWS WAFv2** (`EnableWaf=false` default) | $0.00 | $0.00 *(+$6.00 if enabled)* | `EnableWaf=true`: $5 Web ACL + $1 rule + $0.60/1M req |
+| **Estimated Total / mo** | **Default config (WAFv2 disabled)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** | *(~$12.20 – $16.00/mo with WAFv2 enabled)* |
 
-![custom policy](/images/5-Workshop/5.5-Policy/policy2.png)
-
-Successfully customize policy
-
-![success](/static/images/5-Workshop/5.5-Policy/success.png)
-
-5. From your session on the Test-Gateway-Endpoint instance, test access to the S3 bucket you created in Part 1: Access S3 from VPC
-```
-aws s3 ls s3://<yourbucketname>
-```
-
-This command will return an error because access to this bucket is not permitted by your new VPC endpoint policy:
-
-![error](/static/images/5-Workshop/5.5-Policy/error.png)
-
-6. Return to your home directory on your EC2 instance ` cd~ `
-
-+ Create a file ```fallocate -l 1G test-bucket2.xyz ```
-+ Copy file to 2nd bucket ```aws s3 cp test-bucket2.xyz s3://<your-2nd-bucket-name>```
-
-![success](/static/images/5-Workshop/5.5-Policy/test2.png)
-
-This operation succeeds because it is permitted by the VPC endpoint policy.
-
-![success](/static/images/5-Workshop/5.5-Policy/test2-success.png)
-
-+ Then we test access to the first bucket by copy the file to 1st bucket `aws s3 cp test-bucket2.xyz s3://<your-1st-bucket-name>`
-
-![fail](/static/images/5-Workshop/5.5-Policy/test2-fail.png)
-
-This command will return an error because access to this bucket is not permitted by your new VPC endpoint policy.
-
-#### Part 3 Summary:
-
-In this section, you created a VPC endpoint policy for Amazon S3, and used the AWS CLI to test the policy. AWS CLI actions targeted to your original S3 bucket failed because you applied a policy that only allowed access to the second bucket you created. AWS CLI actions targeted for your second bucket succeeded because the policy allowed them. These policies can be useful in situations where you need to control access to resources through VPC endpoints.
-
-
+*(Note: Actual billing scales with active player traffic, CloudFront egress beyond 1 TB/month, bytes scanned by Athena queries, and whether `EnableWaf=true` is activated. Because the entire stack is 100% serverless, idle compute and database costs drop close to **$0/month**.)*

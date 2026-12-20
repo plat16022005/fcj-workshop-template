@@ -1,59 +1,31 @@
 ---
 title: "Worklog Tuần 11"
-date: 2024-01-01
+date: 2026-12-07
 weight: 2
 chapter: false
 pre: " <b> 1.11. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 11:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+* Xây dựng pipeline thu thập telemetry gameplay bất đồng bộ với Amazon SQS (+ DLQ) và Amazon Data Firehose.
+* Lưu trữ dữ liệu NDJSON phân vùng theo ngày trên S3 mã hóa AES-256 kèm schema AWS Glue.
+* Viết 3 truy vấn SQL phân tích trên Amazon Athena và tích hợp gửi sự kiện từ Unity client.
 
 ### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Thứ | Công việc | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------------------------------- |
+| 2   | - Thiết kế `AnalyticsQueue` kèm `AnalyticsDLQ` (`maxReceiveCount: 3`, lưu 14 ngày) để cô lập lỗi và tránh làm tăng độ trễ API. <br> - Viết `ingestHandler` (`POST /analytics/event`) trong `src/analytics.mjs`. | 07/12/2026   | 07/12/2026      | <https://docs.aws.amazon.com/sqs/>                                |
+| 3   | - Viết `processHandler` (batch size 10, `Timeout: 30s`) hỗ trợ báo lỗi từng phần (`ReportBatchItemFailures`). <br> - Cấu hình **Amazon Data Firehose** (`AnalyticsDeliveryStream`) đệm 60s/1 MB và ghi theo tiền tố `events/dt=!{timestamp:yyyy-MM-dd}/`. | 08/12/2026   | 08/12/2026      | <https://docs.aws.amazon.com/firehose/>                           |
+| 4   | - Cấu hình `AnalyticsDataBucket` (Block Public Access, mã hóa SSE-S3 **AES-256**, chính sách `DenyInsecureTransport` và Lifecycle tự xóa sau 90 ngày). <br> - Khai báo database Glue `zombie_slayer_analytics` và bảng external `game_events` dùng `JsonSerDe`. | 09/12/2026   | 09/12/2026      | <https://docs.aws.amazon.com/glue/latest/dg/populate-data-catalog.html> |
+| 5   | - Tạo Athena WorkGroup `zombie-slayer-backend-analytics` và 3 truy vấn SQL lưu sẵn (`AWS::Athena::NamedQuery`): `LevelDifficultyAndWinRate`, `MostPickedSkillAndBuffCards`, `MostUsedWeapons`. | 10/12/2026   | 10/12/2026      | <https://docs.aws.amazon.com/athena/>                             |
+| 6   | - Tích hợp `Assets/Scripts/AWS/AnalyticsManager.cs` trong Unity gửi 5 sự kiện (`LevelStart`, `LevelComplete`, `DieAtWave`, `CardSelected`, `WeaponUsed`) và kiểm chứng luồng đầu-cuối từ game tới S3/Athena. | 11/12/2026   | 11/12/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
 
 
 ### Kết quả đạt được tuần 11:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+* Triển khai hoàn chỉnh pipeline phân tích game serverless `API Gateway → Lambda → SQS (+DLQ) → Lambda → Firehose → S3 → Glue → Athena` trong `template.yaml`.
 
-* Đã tạo và cấu hình AWS Free Tier account thành công.
+* Đảm bảo độ tin cậy dữ liệu nhờ cơ chế retry từng phần (`ReportBatchItemFailures`) và hàng đợi DLQ không làm mất sự kiện âm thầm.
 
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
-
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+* Có sẵn 3 truy vấn SQL thực tế trên Athena phục vụ phân tích độ khó từng màn, thẻ kỹ năng được chọn nhiều và vũ khí phổ biến với chi phí gần như $0/tháng.

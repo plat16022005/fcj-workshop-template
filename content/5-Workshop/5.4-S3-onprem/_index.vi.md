@@ -1,20 +1,16 @@
 ---
-title : "Truy cập S3 từ môi trường truyền thống"
-date : 2024-01-01 
-weight : 4 
-chapter : false
-pre : " <b> 5.4. </b> "
+title: "Tính năng Game, Phân tích & Triển khai WebGL"
+date: 2026-12-20
+weight: 4
+chapter: false
+pre: " <b> 5.4. </b> "
 ---
 
-#### Tổng quan
+Sau khi hạ tầng serverless đã sẵn sàng, phần này đi sâu vào **bốn lớp chức năng cốt lõi** biến **Zombie Slayer** từ một bản build Unity độc lập thành nền tảng game đám mây bảo mật, đo lường được và dễ vận hành.
 
-+ Trong phần này, bạn sẽ tạo một Interface Endpoint để truy cập Amazon S3 từ môi trường truyền thống mô phỏng. Interface Endpoint sẽ cho phép bạn định tuyến đến Amazon S3 qua kết nối VPN từ môi trường truyền thống mô phỏng của bạn.
+## Nội dung trong phần này
 
-+ Tại sao nên sử dụng **Interface Endpoint**:
-    + Các Gateway endpoints chỉ hoạt động với các tài nguyên đang chạy trong VPC nơi chúng được tạo. Interface Endpoint  hoạt động với tài nguyên chạy trong VPC và cả tài nguyên chạy trong môi trường truyền thống. Khả năng kết nối từ môi trường truyền thống của bạn với aws cloud có thể được cung cấp bởi AWS Site-to-Site VPN hoặc AWS Direct Connect.
-    + Interface Endpoint cho phép bạn kết nối với các dịch vụ do AWS PrivateLink cung cấp. Các dịch vụ này bao gồm một số dịch vụ AWS, dịch vụ do các đối tác và khách hàng AWS lưu trữ trong VPC của riêng họ (gọi tắt là Dịch vụ PrivateLink endpoints) và các dịch vụ Đối tác AWS Marketplace. Đối với workshop này, chúng ta sẽ tập trung vào việc kết nối với Amazon S3.
-    
-![Interface endpoint architecture](/images/5-Workshop/5.4-S3-onprem/diagram3.png)
-
-
-
+- [5.4.1. Xác thực, Đăng nhập Google PKCE & Quên mật khẩu OTP](5.4.1-prepare/) — Cơ chế đăng ký gốc, đăng nhập Google qua cửa sổ popup cho phép chọn lại tài khoản (`ManagedLoginVersion: 2`), đăng xuất ngầm và khôi phục mật khẩu bằng OTP.
+- [5.4.2. Chống hack Trận đấu, Cửa hàng, BXH & Nhiệm vụ](5.4.2-create-interface-enpoint/) — Xác thực phiên đấu phía server (`TTL` 1 giờ), khóa các API cộng vàng/mở màn trực tiếp và lịch tự động EventBridge Scheduler.
+- [5.4.3. Hệ thống Phân tích Hành vi (SQS, Firehose, Glue & Athena)](5.4.3-test-endpoint/) — Thu thập telemetry bất đồng bộ, phân vùng S3 theo ngày, bảng Glue và 3 câu truy vấn SQL thực tế trên Athena.
+- [5.4.4. Lưu trữ Unity WebGL & Phân phối CloudFront](5.4.4-dns-simulation/) — Build WebGL (`v1.4`), tự động đồng bộ S3 + xóa cache CloudFront và cập nhật Remote Config không cần build lại Unity.

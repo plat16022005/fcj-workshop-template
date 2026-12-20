@@ -1,59 +1,100 @@
 ---
-title : "Test the Interface Endpoint"
-date : 2024-01-01
-weight : 3
-chapter : false
-pre : " <b> 5.4.3 </b> "
+title: "Game Analytics Pipeline (SQS, Firehose, Glue & Athena)"
+date: 2026-12-20
+weight: 3
+chapter: false
+pre: " <b> 5.4.3. </b> "
 ---
 
-#### Get the regional DNS name of S3 interface endpoint
-1. From the Amazon VPC menu, choose Endpoints.
+To balance level difficulty, evaluate skill card popularity, and monitor weapon usage without slowing down gameplay, **Zombie Slayer** streams telemetry through a fully serverless analytics pipeline.
 
-2. Click the name of newly created endpoint: s3-interface-endpoint. Click details and save the regional DNS name of the endpoint (the first one) to your text-editor for later use. 
+## 1. Pipeline Architecture
 
-![dns name](/images/5-Workshop/5.4-S3-onprem/dns.png)
-
-
-#### Connect to EC2 instance in "VPC On-prem"
-
-1. Navigate to **Session manager** by typing "session manager" in the search box 
-
-2. Click **Start Session**, and select the EC2 instance named **Test-Interface-Endpoint**. This EC2 instance is running in "VPC On-prem" and will be used to test connectivty to Amazon S3 through the Interface endpoint we just created. Session Manager will open a new browser tab with a shell prompt: **sh-4.2 $**
-
-![Start session](/images/5-Workshop/5.4-S3-onprem/start-session.png)
-
-3. Change to the ssm-user's home directory with command "cd ~"
-
-4. Create a file named testfile2.xyz
+```text
+Unity Client (AnalyticsManager.cs)
+   │  LevelStart | LevelComplete | DieAtWave | CardSelected | WeaponUsed
+   ▼
+POST /analytics/event  (API Gateway + Cognito JWT)
+   ▼
+AnalyticsIngestFunction  (returns immediately after enqueue)
+   ▼
+Amazon SQS: AnalyticsQueue  ──(after 3 failed attempts)──► AnalyticsDLQ ──► CloudWatch Alarm
+   │  BatchSize: 10 + ReportBatchItemFailures
+   ▼
+AnalyticsProcessorFunction  (timeout: 30s)
+   ▼
+Amazon Data Firehose: AnalyticsDeliveryStream
+   │  Buffer: 60s or 1 MB  |  Prefix: events/dt=!{timestamp:yyyy-MM-dd}/
+   ▼
+Amazon S3: AnalyticsDataBucket  (Private, AES-256, 90-day lifecycle expiry)
+   ▼
+AWS Glue Data Catalog  (zombie_slayer_analytics.game_events)
+   ▼
+Amazon Athena  (WorkGroup: zombie-slayer-backend-analytics)
 ```
-fallocate -l 1G testfile2.xyz
+
+### Why SQS + DLQ Before Firehose?
+- **Fast Client Response:** `AnalyticsIngestFunction` finishes quickly after sending one SQS message.
+- **Fault Isolation:** Transient Firehose throttling or downstream errors trigger partial batch retries via `ReportBatchItemFailures`.
+- **Zero Silent Data Loss:** Messages failing 3 times move to `AnalyticsDLQ` (14-day retention) and immediately trigger `AnalyticsDlqAlarm` via CloudWatch + SNS.
+
+## 2. Tracked Event Schema (`game_events`)
+
+The Glue external table reads NDJSON records using `org.openx.data.jsonserde.JsonSerDe` with columns:
+
+`event_id`, `event_time`, `dt`, `user_id`, `event_type`, `level`, `wave`, `survival_seconds`, `zombies_killed`, `card_name`, `card_level`, `is_buff`, `weapon_name`, `is_win`, `match_id`, `client_version`.
+
+Events emitted by `Assets/Scripts/AWS/AnalyticsManager.cs`:
+- `LevelStart`
+- `LevelComplete`
+- `DieAtWave`
+- `CardSelected` (skills & buff cards such as Aura, UAV, Landmine, Plane)
+- `WeaponUsed`
+
+## 3. Production Athena Named Queries
+
+All three SQL queries are provisioned automatically in WorkGroup **`zombie-slayer-backend-analytics`** (query results saved under `s3://<AnalyticsDataBucket>/athena-results/`):
+
+### `LevelDifficultyAndWinRate`
+Shows which levels are too difficult and the average wave where players die:
+
+```sql
+SELECT level,
+       COUNT_IF(event_type = 'LevelStart') AS starts,
+       COUNT_IF(event_type = 'LevelComplete') AS wins,
+       COUNT_IF(event_type = 'DieAtWave') AS deaths,
+       ROUND(100.0 * COUNT_IF(event_type = 'LevelComplete') / NULLIF(COUNT_IF(event_type = 'LevelStart'), 0), 2) AS win_rate_pct,
+       ROUND(AVG(CASE WHEN event_type = 'DieAtWave' THEN wave END), 2) AS avg_death_wave
+FROM game_events
+GROUP BY level
+ORDER BY level;
 ```
 
-![user](/images/5-Workshop/5.4-S3-onprem/cli1.png)
+### `MostPickedSkillAndBuffCards`
+Identifies dominant or under-picked upgrade cards:
 
-
-5. Copy file to the same S3 bucket we created in section 3.2
-
+```sql
+SELECT card_name,
+       is_buff,
+       COUNT(*) AS pick_count
+FROM game_events
+WHERE event_type = 'CardSelected' AND card_name <> ''
+GROUP BY card_name, is_buff
+ORDER BY pick_count DESC;
 ```
-aws s3 cp --endpoint-url https://bucket.<Regional-DNS-Name> testfile2.xyz s3://<your-bucket-name>
-``` 
-+ This command requires the --endpoint-url parameter, because you need to use the endpoint-specific DNS name to access S3 using an Interface endpoint.
-+ Do not include the leading ' * ' when copying/pasting the regional DNS name.
-+ Provide your S3 bucket name created earlier
 
-![copy file](/images/5-Workshop/5.4-S3-onprem/cli2.png)
+### `MostUsedWeapons`
+Measures weapon equip/usage counts across all matches:
 
+```sql
+SELECT weapon_name,
+       COUNT(*) AS equip_count
+FROM game_events
+WHERE event_type = 'WeaponUsed' AND weapon_name <> ''
+GROUP BY weapon_name
+ORDER BY equip_count DESC;
+```
 
-Now the file has been added to your S3 bucket. Let check your S3 bucket in the next step.
-
-#### Check Object in S3 bucket
-
-1. Navigate to S3 console
-2. Click Buckets
-3. Click the name of your bucket and you will see testfile2.xyz has been added to your bucket
-
-![check bucket](/images/5-Workshop/5.4-S3-onprem/check-bucket.png)
-
-
-
-
+{{% notice tip %}}
+Because Athena charges per terabyte scanned and `AnalyticsDataBucket` automatically expires raw events after 90 days via S3 Lifecycle rules, hobby/student projects pay virtually **$0/month** while retaining full SQL analytics power.
+{{% /notice %}}
