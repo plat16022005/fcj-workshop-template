@@ -15,17 +15,17 @@ pre: " <b> 1.11. </b> "
 ### Tasks to be carried out this week:
 | Day | Task | Start Date | Completion Date | Reference Material |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- | ----------------------------------------------------------------- |
-| 2   | - Design `AnalyticsQueue` with `AnalyticsDLQ` (`maxReceiveCount: 3`, 14-day retention) to isolate failures and keep API latency low. <br> - Write `ingestHandler` (`POST /analytics/event`) inside `src/analytics.mjs`. | 07/12/2026 | 07/12/2026      | <https://docs.aws.amazon.com/sqs/>                                |
-| 3   | - Write `processHandler` (batch size 10, `Timeout: 30s`) with `ReportBatchItemFailures`. <br> - Configure **Amazon Data Firehose** (`AnalyticsDeliveryStream`) buffering 60s/1 MB to prefix `events/dt=!{timestamp:yyyy-MM-dd}/`. | 08/12/2026 | 08/12/2026      | <https://docs.aws.amazon.com/firehose/>                           |
-| 4   | - Configure `AnalyticsDataBucket` (Block Public Access, SSE-S3 **AES-256**, `DenyInsecureTransport`, and 90-day Lifecycle expiry). <br> - Define Glue database `zombie_slayer_analytics` and external table `game_events` (`JsonSerDe`). | 09/12/2026 | 09/12/2026      | <https://docs.aws.amazon.com/glue/latest/dg/populate-data-catalog.html> |
-| 5   | - Create Athena WorkGroup `zombie-slayer-backend-analytics` and 3 saved queries (`AWS::Athena::NamedQuery`): `LevelDifficultyAndWinRate`, `MostPickedSkillAndBuffCards`, `MostUsedWeapons`. | 10/12/2026 | 10/12/2026      | <https://docs.aws.amazon.com/athena/>                             |
-| 6   | - Integrate `Assets/Scripts/AWS/AnalyticsManager.cs` in Unity tracking 5 events (`LevelStart`, `LevelComplete`, `DieAtWave`, `CardSelected`, `WeaponUsed`) and verify end-to-end ingestion to S3/Athena. | 11/12/2026 | 11/12/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
+| 2   | - Design an SQS analytics queue with a Dead-Letter Queue (3 retries, 14-day retention) to isolate failures and keep API latency low. <br> - Write the event ingestion Lambda and API endpoint. | 07/12/2026 | 07/12/2026      | <https://docs.aws.amazon.com/sqs/>                                |
+| 3   | - Write the batch-processing Lambda (batch size 10, 30s timeout) with partial batch failure reporting. <br> - Configure **Amazon Data Firehose** buffering 60s/1 MB and partitioning output files by date. | 08/12/2026 | 08/12/2026      | <https://docs.aws.amazon.com/firehose/>                           |
+| 4   | - Configure the private analytics S3 bucket (Block Public Access, SSE-S3 **AES-256**, HTTPS-only policy, and 90-day Lifecycle expiry). <br> - Define the AWS Glue database and external JSON events table. | 09/12/2026 | 09/12/2026      | <https://docs.aws.amazon.com/glue/latest/dg/populate-data-catalog.html> |
+| 5   | - Create an Amazon Athena WorkGroup and 3 saved SQL queries covering level difficulty/win rates, popular skill/buff cards, and most used weapons. | 10/12/2026 | 10/12/2026      | <https://docs.aws.amazon.com/athena/>                             |
+| 6   | - Integrate the analytics manager in Unity to track 5 gameplay events (level start, level complete, defeat wave, card selected, weapon used) and verify end-to-end ingestion to S3 and Athena. | 11/12/2026 | 11/12/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
 
 
 ### Week 11 Achievements:
 
-* Delivered a complete serverless analytics pipeline `API Gateway → Lambda → SQS (+DLQ) → Lambda → Firehose → S3 → Glue → Athena` defined in `template.yaml`.
+* Delivered a complete serverless analytics pipeline (API Gateway → Lambda → SQS + DLQ → Lambda → Firehose → S3 → Glue → Athena) managed in the SAM template.
 
-* Protected telemetry reliability using partial batch failure reporting (`ReportBatchItemFailures`) and DLQ isolation.
+* Protected telemetry reliability using partial batch failure reporting and DLQ isolation.
 
 * Prepared 3 ready-to-run Athena SQL queries for level win rates, popular skill/buff cards, and weapon usage at near-$0/month cost.

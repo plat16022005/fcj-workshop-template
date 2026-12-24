@@ -19,7 +19,7 @@ pre: " <b> 1.4. </b> "
 | 3   | - Tìm hiểu bảo mật tầng mạng: <br>&emsp; + So sánh Security Group (stateful) và Network ACL (stateless). <br>&emsp; + Nguyên tắc mở cổng tối thiểu và không phơi dịch vụ nội bộ ra internet. | 20/10/2026   | 20/10/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
 | 4   | - **Thực hành:** <br>&emsp; + Tạo VPC tùy chỉnh gồm 2 Public Subnet và 2 Private Subnet. <br>&emsp; + Gắn Internet Gateway, cấu hình Route Table và kiểm tra luồng kết nối giữa các subnet. | 21/10/2026   | 21/10/2026      | <https://cloudjourney.awsstudygroup.com/>                         |
 | 5   | - Tìm hiểu Amazon API Gateway: so sánh REST API và **HTTP API v2**, cấu trúc route, stage và cơ chế JWT authorization. | 22/10/2026   | 22/10/2026      | <https://docs.aws.amazon.com/apigateway/>                         |
-| 6   | - Thực hành tạo HTTP API v2 mẫu, cấu hình CORS cho Unity WebGL, thiết lập throttling (`ThrottlingBurstLimit: 40`, `ThrottlingRateLimit: 20`) và kiểm thử endpoint qua HTTPS bằng `curl`. | 23/10/2026   | 23/10/2026      | <https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api.html> |
+| 6   | - Thực hành tạo HTTP API v2 mẫu, cấu hình CORS cho Unity WebGL, thiết lập giới hạn lưu lượng (burst 40, 20 yêu cầu/giây) và kiểm thử endpoint qua HTTPS bằng curl. | 23/10/2026   | 23/10/2026      | <https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api.html> |
 
 
 ### Kết quả đạt được tuần 4:

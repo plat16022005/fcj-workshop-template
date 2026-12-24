@@ -15,18 +15,18 @@ pre: " <b> 1.10. </b> "
 ### Các công việc cần triển khai trong tuần này:
 | Thứ | Công việc | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------------------------------- |
-| 2   | - Tạo OAuth 2.0 Web Client trên Google Cloud Console và thêm `GoogleIdentityProvider` vào `template.yaml` qua điều kiện `HasGoogleOAuth`. <br> - Viết script `configure-google-auth.ps1` truyền secret an toàn qua parameter overrides. | 30/11/2026   | 30/11/2026      | <https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp.html> |
-| 3   | - **Gỡ lỗi OAuth liên kết:** bổ sung điều kiện `event.triggerSource === "PreSignUp_SignUp"` trong `src/preSignup.mjs` để không chặn đăng nhập Google (`PreSignUp_ExternalProvider`). <br> - Nâng cấp domain Cognito lên **`ManagedLoginVersion: 2`** kèm Managed Login branding để giữ nguyên `&prompt=select_account`. | 01/12/2026   | 01/12/2026      | <https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-managed-login.html> |
-| 4   | - Xây dựng cầu nối popup OAuth (`window.__zsOpenGooglePopup` 500×650, `postMessage`, `GoogleAuthBridge.jslib`) và đăng xuất ngầm (`window.__zsSilentCognitoLogout`) trong template WebGL. <br> - Thêm route `GET /auth/oauth-config` và `POST /auth/google/exchange`. | 02/12/2026   | 02/12/2026      | <https://oauth.net/2/pkce/>                                       |
-| 5   | - Triển khai luồng **Quên mật khẩu OTP** (`POST /auth/forgot-password`, `POST /auth/confirm-forgot-password`) và dựng giao diện nhập mã OTP trong `StartGame.unity` (`AuthUIManager.cs`). | 03/12/2026   | 03/12/2026      | <https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_ForgotPassword.html> |
-| 6   | - **Chống gian lận (Anti-Cheat):** viết `src/match.mjs` (`POST /match/start`, `POST /match/finish`) kết hợp `MatchSessionsTable` (TTL 1 giờ) để server kiểm tra thời gian chơi trước khi tự cộng vàng/mở khóa màn. <br> - Gỡ bỏ hoàn toàn route cũ `POST /profile/gold` và `PATCH /profile/level` (đã xác nhận trả `HTTP 404`). | 04/12/2026   | 04/12/2026      | <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html> |
+| 2   | - Tạo OAuth 2.0 Web Client trên Google Cloud Console và thêm cấu hình Google Identity Provider vào template SAM. <br> - Viết script PowerShell để truyền secret an toàn qua tham số khi triển khai. | 30/11/2026   | 30/11/2026      | <https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp.html> |
+| 3   | - **Gỡ lỗi OAuth liên kết:** cập nhật Lambda trigger trước khi đăng ký chỉ chạy với tài khoản gốc để không chặn đăng nhập Google. <br> - Nâng cấp domain Cognito lên **Managed Login v2** kèm giao diện mặc định để luôn hiển thị bước chọn tài khoản Google. | 01/12/2026   | 01/12/2026      | <https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-managed-login.html> |
+| 4   | - Xây dựng cầu nối popup OAuth và đăng xuất ngầm Cognito trong template WebGL. <br> - Thêm các API lấy cấu hình OAuth và đổi mã ủy quyền Google lấy token. | 02/12/2026   | 02/12/2026      | <https://oauth.net/2/pkce/>                                       |
+| 5   | - Triển khai luồng **Quên mật khẩu OTP** ở backend và dựng giao diện nhập mã OTP trong màn StartGame. | 03/12/2026   | 03/12/2026      | <https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_ForgotPassword.html> |
+| 6   | - **Chống gian lận (Anti-Cheat):** xây dựng API bắt đầu và kết thúc trận đấu kết hợp bảng DynamoDB có TTL 1 giờ để server kiểm tra thời gian chơi trước khi tự cộng vàng và mở khóa màn. <br> - Gỡ bỏ hoàn toàn các route cũ cho phép client tự cộng vàng hoặc qua màn trực tiếp. | 04/12/2026   | 04/12/2026      | <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html> |
 
 
 ### Kết quả đạt được tuần 10:
 
-* Đăng nhập Google OAuth 2.0 + PKCE hoạt động mượt mà trên cửa sổ popup, luôn cho phép chọn đổi tài khoản Google nhờ `ManagedLoginVersion: 2` và silent logout.
+* Đăng nhập Google OAuth 2.0 + PKCE hoạt động mượt mà trên cửa sổ popup, luôn cho phép chọn đổi tài khoản Google nhờ Managed Login v2 và silent logout.
 
-* Khắc phục lỗi trigger `PreSignUp` ảnh hưởng tới tài khoản liên kết Google.
+* Khắc phục lỗi trigger trước khi đăng ký ảnh hưởng tới tài khoản liên kết Google.
 
 * Hoàn thiện luồng Quên mật khẩu OTP ngay trong game mà không cần dịch vụ gửi mail ngoài.
 
