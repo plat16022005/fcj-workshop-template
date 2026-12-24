@@ -84,3 +84,29 @@ Dưới đây là bảng ước tính chi phí hằng tháng khi triển khai to
 | **Tổng ước tính / tháng** | **Chưa bật WAFv2 (cấu hình mặc định)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** | *(~$12.20 – $16.00/tháng nếu bật WAFv2)* |
 
 *(Lưu ý: Chi phí thực tế sẽ thay đổi tùy theo lượng người chơi hoạt động, băng thông CloudFront vượt ngưỡng 1 TB/tháng, dung lượng dữ liệu Athena quét mỗi truy vấn và việc có bật tùy chọn `EnableWaf=true` hay không. Nhờ kiến trúc 100% serverless, khi không có người chơi chi phí tính toán và cơ sở dữ liệu tiệm cận **$0/tháng**.)*
+
+## 6. Đánh giá theo AWS Well-Architected Framework (5 trụ cột)
+
+Dưới đây là đánh giá thực tế kiến trúc **Zombie Slayer** theo 5 trụ cột cốt lõi của AWS Well-Architected Framework, gồm các giải pháp đã áp dụng, đánh đổi (trade-off) hiện tại và hướng cải thiện khi lên production lớn hơn:
+
+### Vận hành xuất sắc (Operational Excellence)
+- **Hiện trạng:** Toàn bộ 16 dịch vụ được quản lý bằng mã nguồn trong `aws-backend/template.yaml` (AWS SAM), kiểm tra cú pháp trước khi đóng gói (`npm run check`, `sam validate`) và triển khai qua các script tự động (`deploy-webgl.ps1`, `deploy-remote-config.ps1`, `configure-google-auth.ps1`). Giám sát tập trung trên `ZombieSlayer-Ops-Dashboard` (6 widgets) kèm 6 Alarms gửi thông báo qua `AlertSnsTopic`.
+- **Quy trình xử lý sự cố (Runbook cơ bản):** Khi alarm kích hoạt (ví dụ `Api5xxAlarm` hoặc `AnalyticsDlqAlarm`), người vận hành mở CloudWatch Log Group tương ứng của Lambda, kiểm tra payload lỗi trong DLQ, sửa lỗi trên code/template, deploy lại bằng `sam deploy` và xử lý lại/dọn thông điệp trong DLQ.
+- **Hạn chế & Cải thiện:** Bổ sung pipeline CI/CD tự động (GitHub Actions + OIDC) và cấu hình thời gian giữ log (log retention 14–30 ngày) cho các CloudWatch Log Group.
+
+### Bảo mật (Security)
+- **Hiện trạng:** IAM phân quyền tối thiểu theo từng Lambda; bảo vệ Confused Deputy (`aws:SourceArn`, `aws:SourceAccount`); bật Block Public Access trên cả 3 S3 bucket; CloudFront OAC (`sigv4`); mã hóa SSE-S3 AES-256 và chính sách `DenyInsecureTransport`; xác thực Cognito + Google OAuth 2.0 PKCE (`ManagedLoginVersion: 2`) + JWT Authorizer; chống gian lận phiên đấu phía server (`MatchSessionsTable` TTL 1 giờ); không lưu cứng secret trong mã nguồn.
+- **Đánh đổi & Cải thiện:** WAFv2 (`ZombieSlayerWebACL`) mặc định tắt (`EnableWaf=false`) để giữ Free Tier và có thể bật ngay khi cần tăng cường bảo vệ biên. Hướng nâng cấp tiếp theo gồm lưu secret OAuth trên AWS Secrets Manager (tự động xoay vòng) và dùng KMS CMK nếu cần kiểm soát khóa mã hóa riêng.
+
+### Độ tin cậy (Reliability)
+- **Hiện trạng:** Các dịch vụ managed cốt lõi (**API Gateway, Lambda, DynamoDB, Cognito, S3, SQS**) có sẵn tính sẵn sàng **Multi-AZ** mặc định. Luồng telemetry dùng **SQS + DLQ (`maxReceiveCount: 3`)**, báo lỗi từng phần (`ReportBatchItemFailures`) và `AnalyticsDlqAlarm` để không mất sự kiện âm thầm khi Firehose lỗi tạm thời. Remote Config có sẵn `ConfigFunction` làm API dự phòng khi không tải được từ CDN.
+- **Khôi phục sự cố (RTO / RPO):** Nhờ toàn bộ hạ tầng nằm trong `aws-backend/template.yaml`, có thể tái tạo toàn bộ stack ở một Region khác trong vài phút (**RTO < 15 phút** cho tầng compute và cấu hình tĩnh).
+- **Đánh đổi & Cải thiện:** Hiện hệ thống chạy trên **một Region (`ap-southeast-1`)**. Khi vận hành quy mô lớn hơn, nên bật **DynamoDB Point-in-Time Recovery (PITR)** cho các bảng tiến trình người chơi (`UsersTable`, `LeaderboardTable`, `QuestsTable`), bật **S3 Versioning** cho `RemoteConfigBucket` và bổ sung retry/backoff phía Unity client khi rớt mạng tạm thời.
+
+### Hiệu năng (Performance Efficiency)
+- **Hiện trạng:** Chọn **API Gateway HTTP API v2** thay vì REST API v1 để giảm độ trễ và chi phí; dùng **Node.js 20 ESM** kèm AWS SDK v3 dạng modular để thu gọn gói Lambda và giảm cold start; dùng **DynamoDB GSI** (`GlobalScoreIndex`, `WeeklyScoreIndex`) thay vì quét toàn bảng (`Scan`); cache toàn cầu qua **CloudFront CDN**; tách luồng telemetry bất đồng bộ qua **SQS** để không làm chậm API người chơi; **Firehose gom lô** (`60s / 1 MB`) và **phân vùng `events/dt=yyyy-MM-dd/`** giúp Athena chỉ quét đúng ngày cần phân tích.
+- **Mở rộng & Đánh đổi:** Lambda (256 MB) và DynamoDB `PAY_PER_REQUEST` tự mở rộng theo lưu lượng, còn API Gateway throttling (`40` burst / `20` req/s) được đặt ở mức an toàn cho bản demo. Khi lượng người chơi đồng thời tăng mạnh, cần nâng giới hạn throttling, tinh chỉnh memory/CPU Lambda và cân nhắc provisioned concurrency cho hàm nhạy độ trễ như `AuthFunction`.
+
+### Tối ưu chi phí (Cost Optimization)
+- **Hiện trạng:** Kiến trúc serverless trả theo mức dùng giúp chi phí compute và database khi rảnh về **$0/tháng** (`~$0.00 – $0.60/tháng` ở quy mô demo và `~$6.20 – $10.00/tháng` ước tính ở mức ~10.000 MAU — xem Mục 5 ở trên). Kết hợp DynamoDB `PAY_PER_REQUEST`, TTL 1 giờ cho phiên đấu tạm, Lifecycle 90 ngày trên S3 analytics, mặc định tắt WAFv2 và cảnh báo **AWS Budgets $5/tháng** (80% thực tế / 100% dự báo).
+- **Tối ưu khi scale lớn:** Chuyển dữ liệu analytics từ NDJSON sang **Parquet/Gzip** để giảm dung lượng lưu trữ và dữ liệu Athena quét, giới hạn log retention trên CloudWatch và cân nhắc chuyển sang Provisioned Capacity (kèm auto-scaling) khi lưu lượng ổn định.

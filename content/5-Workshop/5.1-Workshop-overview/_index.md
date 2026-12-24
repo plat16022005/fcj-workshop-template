@@ -26,25 +26,25 @@ Building a modern web-based indie game introduces several engineering challenges
 
 The `zombie-slayer-backend` stack addresses every challenge above with managed, pay-per-use AWS services:
 
-| # | AWS Service | Role in Zombie Slayer | Key Live Resource / Config |
-|---|---|---|---|
-| 1 | **Amazon Cognito** | Player identity, JWT issuance, Google OAuth 2.0 federation, OTP password reset | User Pool `ap-southeast-1_OTUkSjem8`, `ESSENTIALS`, `ManagedLoginVersion: 2` |
-| 2 | **Amazon API Gateway (HTTP API v2)** | Managed REST endpoint, JWT authorization, CORS, throttling | `https://jquukmqknb.execute-api.ap-southeast-1.amazonaws.com` (`40` burst / `20` req/s) |
-| 3 | **AWS Lambda** | Stateless backend business logic across 11 Node.js 20 functions | `PreSignUp`, `Auth`, `Profile`, `Match`, `Leaderboard`, `Shop`, `Quests`, `Config`, `Scheduler`, `AnalyticsIngest`, `AnalyticsProcessor` |
-| 4 | **Amazon DynamoDB** | Low-latency NoSQL storage (`PAY_PER_REQUEST`) | 5 tables: `UsersTable`, `UsernamesTable`, `LeaderboardTable` (2 GSIs), `QuestsTable`, `MatchSessionsTable` (TTL 1h) |
-| 5 | **Amazon S3** | Private storage for WebGL assets, remote config JSON, and analytics lake | 3 private buckets (`WebGLBucket`, `RemoteConfigBucket`, `AnalyticsDataBucket` w/ AES-256 + 90-day lifecycle) |
-| 6 | **Amazon CloudFront** | Global HTTPS CDN with Origin Access Control (OAC) | WebGL (`d2w4ndgmfgugaz.cloudfront.net`), Remote Config (`dvye6y3rdjtas.cloudfront.net`) |
-| 7 | **Amazon EventBridge Scheduler** | Automated Live Ops cron schedules | `DailyQuestReset` (`00:00 UTC+7`), `WeeklyLeaderboardReward` (Mon `00:00 UTC+7`) |
-| 8 | **Amazon SQS** | Asynchronous buffering & retry isolation for gameplay telemetry | `AnalyticsQueue` + `AnalyticsDLQ` (`maxReceiveCount: 3`) |
-| 9 | **Amazon Data Firehose** | Micro-batching NDJSON events into date-partitioned S3 objects | `AnalyticsDeliveryStream` (`events/dt=!{timestamp:yyyy-MM-dd}/`, 60s / 1 MB) |
-| 10 | **AWS Glue Data Catalog** | Schema metadata registry for serverless SQL querying | Database `zombie_slayer_analytics`, external table `game_events` |
-| 11 | **Amazon Athena** | Serverless SQL analytics over S3 NDJSON data | WorkGroup `zombie-slayer-backend-analytics` + 3 saved queries |
-| 12 | **Amazon CloudWatch** | Metrics, Lambda logs, dashboard, and threshold alarms | `ZombieSlayer-Ops-Dashboard` + 6 Alarms |
-| 13 | **Amazon SNS** | Pub/sub fan-out for operational & billing alerts | `AlertSnsTopic` |
-| 14 | **AWS Budgets** | Monthly spend guardrails for Free Tier safety | `zombie-slayer-backend-monthly-budget` ($5/mo, 80% actual / 100% forecasted) |
-| 15 | **AWS IAM** | Least-privilege execution roles, OAC policies, Confused Deputy protection | Per-Lambda roles, `FirehoseDeliveryRole`, `aws:SourceArn` / `aws:SourceAccount` |
-| 16 | **AWS CloudFormation & SAM** | Reproducible Infrastructure as Code and single-command deployments | `aws-backend/template.yaml` + `samconfig.toml` |
-| *Opt.* | **AWS WAFv2** | Rate limiting (500 req/5m/IP) & AWS Managed Common Rule Set on Cognito | `ZombieSlayerWebACL` (disabled by default via `EnableWaf=false` to save cost) |
+| # | AWS Service | Role in Zombie Slayer | Why Chosen (vs. Alternatives) | Key Live Resource / Config |
+|---|---|---|---|---|
+| 1 | **Amazon Cognito** | Player identity, JWT issuance, Google OAuth 2.0 federation, OTP password reset | Managed auth with 10,000 Free Tier MAUs and native Google IdP + OTP email — avoids building custom password/JWT infrastructure | User Pool `ap-southeast-1_OTUkSjem8`, `ESSENTIALS`, `ManagedLoginVersion: 2` |
+| 2 | **Amazon API Gateway (HTTP API v2)** | Managed REST endpoint, JWT authorization, CORS, throttling | Lower latency and ~70% cheaper than REST API v1, with built-in JWT authorizer | `https://jquukmqknb.execute-api.ap-southeast-1.amazonaws.com` (`40` burst / `20` req/s) |
+| 3 | **AWS Lambda** | Stateless backend business logic across 11 Node.js 20 functions | Scales to zero at idle ($0 cost) and bursts automatically — avoids paying 24/7 for EC2/ECS containers | `PreSignUp`, `Auth`, `Profile`, `Match`, `Leaderboard`, `Shop`, `Quests`, `Config`, `Scheduler`, `AnalyticsIngest`, `AnalyticsProcessor` |
+| 4 | **Amazon DynamoDB** | Low-latency NoSQL storage (`PAY_PER_REQUEST`) | Single-digit ms key-value/GSI queries, native TTL auto-expiry, and zero idle DB cost vs. always-on RDS/Aurora | 5 tables: `UsersTable`, `UsernamesTable`, `LeaderboardTable` (2 GSIs), `QuestsTable`, `MatchSessionsTable` (TTL 1h) |
+| 5 | **Amazon S3** | Private storage for WebGL assets, remote config JSON, and analytics lake | 11-nines durability, lifecycle expiration, and low cost for static files and raw NDJSON data | 3 private buckets (`WebGLBucket`, `RemoteConfigBucket`, `AnalyticsDataBucket` w/ AES-256 + 90-day lifecycle) |
+| 6 | **Amazon CloudFront** | Global HTTPS CDN with Origin Access Control (OAC) | Faster global WebGL loading and stronger SigV4 origin security than legacy OAI or direct public S3 hosting | WebGL (`d2w4ndgmfgugaz.cloudfront.net`), Remote Config (`dvye6y3rdjtas.cloudfront.net`) |
+| 7 | **Amazon EventBridge Scheduler** | Automated Live Ops cron schedules | Serverless timezone-aware cron jobs without maintaining a dedicated worker instance | `DailyQuestReset` (`00:00 UTC+7`), `WeeklyLeaderboardReward` (Mon `00:00 UTC+7`) |
+| 8 | **Amazon SQS** | Asynchronous buffering & retry isolation for gameplay telemetry | Decouples telemetry writes from player API latency and prevents silent data loss via DLQ vs. synchronous S3/Firehose writes | `AnalyticsQueue` + `AnalyticsDLQ` (`maxReceiveCount: 3`) |
+| 9 | **Amazon Data Firehose** | Micro-batching NDJSON events into date-partitioned S3 objects | Managed batching/buffering directly into `dt=YYYY-MM-DD/` prefixes — avoids writing many tiny S3 files per event | `AnalyticsDeliveryStream` (`events/dt=!{timestamp:yyyy-MM-dd}/`, 60s / 1 MB) |
+| 10 | **AWS Glue Data Catalog** | Schema metadata registry for serverless SQL querying | Lightweight schema layer enabling Athena queries directly on S3 without ETL servers or Redshift clusters | Database `zombie_slayer_analytics`, external table `game_events` |
+| 11 | **Amazon Athena** | Serverless SQL analytics over S3 NDJSON data | Pay-per-query SQL for level balancing at near-$0/mo vs. maintaining an always-on BI database | WorkGroup `zombie-slayer-backend-analytics` + 3 saved queries |
+| 12 | **Amazon CloudWatch** | Metrics, Lambda logs, dashboard, and threshold alarms | Native zero-agent observability across all AWS serverless services within Free Tier limits | `ZombieSlayer-Ops-Dashboard` + 6 Alarms |
+| 13 | **Amazon SNS** | Pub/sub fan-out for operational & billing alerts | Simple decoupled email/notification routing from both CloudWatch Alarms and AWS Budgets | `AlertSnsTopic` |
+| 14 | **AWS Budgets** | Monthly spend guardrails for Free Tier safety | Proactive threshold alerts (80% actual / 100% forecasted) to catch unexpected traffic or misconfiguration early | `zombie-slayer-backend-monthly-budget` ($5/mo, 80% actual / 100% forecasted) |
+| 15 | **AWS IAM** | Least-privilege execution roles, OAC policies, Confused Deputy protection | Fine-grained per-Lambda permissions and `aws:SourceArn` / `aws:SourceAccount` scoping at zero extra cost | Per-Lambda roles, `FirehoseDeliveryRole`, `aws:SourceArn` / `aws:SourceAccount` |
+| 16 | **AWS CloudFormation & SAM** | Reproducible Infrastructure as Code and single-command deployments | Native AWS IaC with concise serverless macros, reducing manual Console drift vs. click-ops setup | `aws-backend/template.yaml` + `samconfig.toml` |
+| *Opt.* | **AWS WAFv2** | Rate limiting (500 req/5m/IP) & AWS Managed Common Rule Set on Cognito | Managed OWASP/bot protection that can be toggled on via parameter without changing architecture | `ZombieSlayerWebACL` (disabled by default via `EnableWaf=false` to save cost) |
 
 ## End-to-End Architecture Diagram
 
