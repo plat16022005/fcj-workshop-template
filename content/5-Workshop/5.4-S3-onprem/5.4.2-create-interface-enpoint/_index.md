@@ -28,9 +28,7 @@ Instead, every playable match follows a two-step server-verified session flow ba
                             • Marks match finished (preventing replay attacks)
 ```
 
-{{% notice info %}}
 **Zero Manual Cleanup:** Setting DynamoDB `TimeToLiveSpecification` on attribute `ttl` guarantees abandoned or disconnected match sessions expire automatically after 1 hour with zero storage bloat or cleanup cron jobs.
-{{% /notice %}}
 
 ## 2. Player Profile, Shop & Upgrade APIs
 

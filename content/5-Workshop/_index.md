@@ -10,9 +10,7 @@ pre: " <b> 5. </b> "
 
 Welcome to the hands-on workshop documenting the end-to-end architecture, deployment, security, analytics, and WebGL delivery of **Zombie Slayer** — a Unity 2D survival shooter powered by a **100% serverless AWS backend** defined as Infrastructure as Code with **AWS SAM**.
 
-{{% notice info %}}
 **Live Deployment:** The production Unity WebGL build (`v1.4`) is served via Amazon CloudFront at [https://d2w4ndgmfgugaz.cloudfront.net](https://d2w4ndgmfgugaz.cloudfront.net), backed by stack `zombie-slayer-backend` in Region `ap-southeast-1` (Singapore).
-{{% /notice %}}
 
 ## What You Will Build & Explore
 

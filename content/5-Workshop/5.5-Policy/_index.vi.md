@@ -34,9 +34,7 @@ Mỗi thành phần serverless chỉ nhận đúng quyền hạn tối thiểu p
 - **`RateLimitPerIp`:** Chặn IP gửi vượt quá `500` request trong 5 phút.
 - **`AWSManagedRulesCommonRuleSet`:** Ngăn chặn các mẫu tấn công OWASP phổ biến và bot độc hại.
 
-{{% notice info %}}
 **Mặc định tiết kiệm chi phí:** `EnableWaf` để mặc định `"false"` để giữ toàn bộ stack trong AWS Free Tier. Khi cần demo bảo mật WAF, chỉ cần truyền `-EnableWaf "true"` vào `configure-google-auth.ps1`.
-{{% /notice %}}
 
 ## 3. CloudWatch Dashboard & 6 Cảnh báo (Alarms)
 
@@ -59,31 +57,47 @@ Sáu **CloudWatch Alarms** tự động gửi cảnh báo về **`AlertSnsTopic`
 | `MatchFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 phút |
 | `AnalyticsDlqAlarm` | SQS DLQ `ApproximateNumberOfMessagesVisible >= 1` | 1 × 5 phút |
 
+![Amazon CloudWatch Dashboard - ZombieSlayer-Ops-Dashboard](/images/5-Workshop/console/cloudwatch-dashboard.png)
+
+*Ảnh chụp **`ZombieSlayer-Ops-Dashboard`** thực tế với đủ 6 widgets theo dõi lưu lượng/lỗi API Gateway, độ trễ, lỗi Lambda, thời gian xử lý Lambda, dung lượng DynamoDB và hàng đợi SQS/DLQ.*
+
+![Amazon CloudWatch - 6 Alarms đang ở trạng thái OK](/images/5-Workshop/console/cloudwatch-alarms-6.png)
+
+*Toàn bộ 6 CloudWatch Alarms đang hoạt động ổn định ở trạng thái **`OK`** trên AWS Console.*
+
 ## 4. Kiểm soát chi phí với AWS Budgets
 
 Để tránh hóa đơn bất ngờ, `MonthlyFreeTierBudget` (`zombie-slayer-backend-monthly-budget`) theo dõi chi tiêu hằng tháng với ngưỡng **$5 USD** và gửi cảnh báo tới `AlertSnsTopic` khi:
 - **Chi phí thực tế (ACTUAL) > 80%** ($4.00)
 - **Chi phí dự báo (FORECASTED) > 100%** ($5.00)
 
-## 5. Ước tính chi phí triển khai hạ tầng (`ap-southeast-1`)
+![AWS Budgets - Ngân sách tháng $5.00](/images/5-Workshop/console/aws-budgets.png)
 
-Dưới đây là bảng ước tính chi phí hằng tháng khi triển khai toàn bộ **16 dịch vụ AWS serverless** của **Zombie Slayer** tại Region `ap-southeast-1` (Singapore), so sánh giữa quy mô **Demo / Đồ án (< 500 MAU, Free Tier)** và **Production quy mô vừa (~10.000 MAU, ~2 triệu API request/tháng, ~50 GB băng thông WebGL, ~200 MB log telemetry/tháng sau 12 tháng đầu)**:
+*Ảnh chụp AWS Budgets xác nhận `zombie-slayer-backend-monthly-budget` (ngưỡng $5.00, đã dùng **$0.00**, trạng thái `Healthy` / `OK`).*
 
-| Nhóm dịch vụ | Dịch vụ AWS & Cấu hình chính | Demo / Đồ án (< 500 MAU) | Production (~10.000 MAU) | Ghi chú tính phí |
+## 5. Dự toán chi phí bằng AWS Pricing Calculator (`ap-southeast-1`)
+
+Dưới đây là kết quả dự toán thực tế lập trực tiếp trên **AWS Pricing Calculator** (`Zombie-Slayer-Serverless-10K-MAU`, ngày **24/12/2026**, Region `ap-southeast-1` Singapore, đơn giá gốc chưa trừ chiết khấu và hạn mức Always Free Tier) so sánh với quy mô **Demo / Đồ án (< 500 MAU)**:
+
+![Dự toán chi phí AWS Pricing Calculator - Zombie Slayer 10K MAU](/images/5-Workshop/5.5-Policy/pricing-calculator-10k-mau.png)
+
+*Kết quả AWS Pricing Calculator (`Before discount rates as of December 24, 2026`) đạt tổng **$10.13 USD/tháng** cho 16 dòng mức sử dụng ở quy mô ~10.000 MAU (chưa trừ hạn mức Always Free Tier).*
+
+| Nhóm dịch vụ | Dịch vụ AWS & Cấu hình chính | Demo / Đồ án (< 500 MAU) | Production (~10.000 MAU, Calculator) | Ghi chú tính phí / Free Tier |
 |---|---|---:|---:|---|
-| **Tính toán (Compute)** | **AWS Lambda** (11 hàm, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 | Always Free: 1M req + 400.000 GB-s/tháng |
-| **Cổng API** | **API Gateway HTTP API v2** (JWT Authorizer, throttling) | $0.00 – $0.10 | ~$2.00 | $1.00 / 1M req (Free Tier 12 tháng đầu: 1M req/tháng) |
-| **Cơ sở dữ liệu** | **Amazon DynamoDB** (5 bảng `PAY_PER_REQUEST`, 2 GSI, TTL 1h) | $0.00 | ~$1.75 | Always Free: 25 GB; tính theo ~3M reads / 1M writes |
-| **Định danh (Identity)** | **Amazon Cognito** (`ESSENTIALS`, Google IdP, OTP) | $0.00 | $0.00 | Always Free tới 10.000 MAU (vượt ngưỡng: $0.015/MAU) |
-| **Lưu trữ & CDN** | **Amazon S3** (3 bucket) + **2 CloudFront Distributions** (OAC) | $0.00 – $0.05 | ~$0.05 | CloudFront Always Free: 1 TB transfer + 10M HTTP req/tháng |
-| **Tự động hóa & Hàng đợi** | **EventBridge Scheduler** + **SQS** (`AnalyticsQueue` + DLQ) | $0.00 | $0.00 | Always Free: 14M lịch/tháng & 1M SQS req/tháng |
-| **Phân tích dữ liệu** | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 | NDJSON lưu S3 Lifecycle 90 ngày; ~50–100 truy vấn SQL |
-| **Giám sát & Ngân sách** | **CloudWatch** (Dashboard, 6 Alarms, Logs) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 | Always Free: 3 Dashboard, 10 Alarms, 5 GB log, 2 Budgets |
-| **Bảo mật & IaC** | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 | Miễn phí hoàn toàn |
-| **Bảo vệ biên *(tùy chọn)*** | **AWS WAFv2** (`EnableWaf=false` mặc định) | $0.00 | $0.00 *(+$6.00 nếu bật)* | Bật `EnableWaf=true`: $5 Web ACL + $1 rule + $0.60/1M req |
-| **Tổng ước tính / tháng** | **Chưa bật WAFv2 (cấu hình mặc định)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** | *(~$12.20 – $16.00/tháng nếu bật WAFv2)* |
+| **Tính toán (Compute)** | **AWS Lambda** (11 hàm, 256 MB, x86, 2M req × 200 ms) | $0.00 | **$2.07** | Giá gốc *(Always Free: 1M req + 400.000 GB-s/tháng)* |
+| **Cổng API** | **API Gateway HTTP API v2** (JWT, throttling, 2M req) | $0.00 – $0.10 | **$2.50** | $1.25 / 1M req tại `ap-southeast-1` *(Free Tier 12 tháng: 1M/tháng)* |
+| **Cơ sở dữ liệu** | **Amazon DynamoDB** (5 bảng `PAY_PER_REQUEST`, 1 GB, 3M R / 1M W) | $0.00 | **$0.92** | Always Free: 25 GB; tính theo lượt đọc/ghi thực tế |
+| **Định danh (Identity)** | **Amazon Cognito** (`ESSENTIALS`, Google IdP, OTP, ~10K MAU) | $0.00 | **$0.02** | Miễn phí tới 10.000 MAU ($0.015/MAU sau đó; nhập thử 10.001) |
+| **Lưu trữ & CDN** | **Amazon S3** (1 GB Standard, PUT/GET) + **2 CloudFront CDN** (OAC) | $0.00 – $0.05 | **$0.11** | CloudFront 50 GB / 1M req = **$0.00** *(Always Free: 1 TB + 10M req/tháng)* |
+| **Tự động hóa & Hàng đợi** | **EventBridge Scheduler** + **SQS** (`AnalyticsQueue` + DLQ, 500K req) | $0.00 | **$0.20** | Giá gốc SQS *(Always Free: 1M SQS req & 14M lịch/tháng)* |
+| **Phân tích dữ liệu** | **Data Firehose** (~0.2 GB Direct PUT) + **Glue** + **Athena** (100 q × 10 MB) | $0.00 | **$0.01** | Firehose **$0.01** + Athena **$0.00** + Glue miễn phí (< 1M objects) |
+| **Giám sát & Ngân sách** | **CloudWatch** (1 Dashboard, 6 Alarms, 1 GB log) + **SNS** + **Budgets** | $0.00 | **$4.30** | Giá gốc *(Always Free: 3 Dashboard, 10 Alarms, 5 GB log, 2 Budgets)* |
+| **Bảo mật & IaC** | **AWS IAM** + **CloudFormation / SAM** | $0.00 | **$0.00** | Miễn phí hoàn toàn |
+| **Bảo vệ biên *(tùy chọn)*** | **AWS WAFv2** (`EnableWaf=false` mặc định) | $0.00 | **$0.00** *(+$6–$8 nếu bật)* | Tắt mặc định để tối ưu chi phí |
+| **Tổng ước tính / tháng** | **AWS Pricing Calculator (`Before discounts`, tắt WAFv2)** | **~$0.00 – $0.15** | **$10.13** | *(Thực trả thấp hơn sau khi trừ Always Free Tier)* |
 
-*(Lưu ý: Chi phí thực tế sẽ thay đổi tùy theo lượng người chơi hoạt động, băng thông CloudFront vượt ngưỡng 1 TB/tháng, dung lượng dữ liệu Athena quét mỗi truy vấn và việc có bật tùy chọn `EnableWaf=true` hay không. Nhờ kiến trúc 100% serverless, khi không có người chơi chi phí tính toán và cơ sở dữ liệu tiệm cận **$0/tháng**.)*
+*(Lưu ý: Nhờ kiến trúc 100% serverless, chi phí tính toán và cơ sở dữ liệu khi không có người chơi tiệm cận **$0/tháng**, và môi trường demo luôn được giám sát bằng cảnh báo **AWS Budgets $5/tháng**.)*
 
 ## 6. Đánh giá theo AWS Well-Architected Framework (5 trụ cột)
 
@@ -108,5 +122,5 @@ Dưới đây là đánh giá thực tế kiến trúc **Zombie Slayer** theo 5 
 - **Mở rộng & Đánh đổi:** Lambda (256 MB) và DynamoDB `PAY_PER_REQUEST` tự mở rộng theo lưu lượng, còn API Gateway throttling (`40` burst / `20` req/s) được đặt ở mức an toàn cho bản demo. Khi lượng người chơi đồng thời tăng mạnh, cần nâng giới hạn throttling, tinh chỉnh memory/CPU Lambda và cân nhắc provisioned concurrency cho hàm nhạy độ trễ như `AuthFunction`.
 
 ### Tối ưu chi phí (Cost Optimization)
-- **Hiện trạng:** Kiến trúc serverless trả theo mức dùng giúp chi phí compute và database khi rảnh về **$0/tháng** (`~$0.00 – $0.60/tháng` ở quy mô demo và `~$6.20 – $10.00/tháng` ước tính ở mức ~10.000 MAU — xem Mục 5 ở trên). Kết hợp DynamoDB `PAY_PER_REQUEST`, TTL 1 giờ cho phiên đấu tạm, Lifecycle 90 ngày trên S3 analytics, mặc định tắt WAFv2 và cảnh báo **AWS Budgets $5/tháng** (80% thực tế / 100% dự báo).
+- **Hiện trạng:** Kiến trúc serverless trả theo mức dùng giúp chi phí compute và database khi rảnh về **$0/tháng** (`~$0.00 – $0.15/tháng` ở quy mô demo và **`$10.13/tháng`** giá gốc trên AWS Pricing Calculator ở mức ~10.000 MAU — xem Mục 5 ở trên). Kết hợp DynamoDB `PAY_PER_REQUEST`, TTL 1 giờ cho phiên đấu tạm, Lifecycle 90 ngày trên S3 analytics, mặc định tắt WAFv2 và cảnh báo **AWS Budgets $5/tháng** (80% thực tế / 100% dự báo).
 - **Tối ưu khi scale lớn:** Chuyển dữ liệu analytics từ NDJSON sang **Parquet/Gzip** để giảm dung lượng lưu trữ và dữ liệu Athena quét, giới hạn log retention trên CloudWatch và cân nhắc chuyển sang Provisioned Capacity (kèm auto-scaling) khi lưu lượng ổn định.

@@ -34,9 +34,7 @@ Every serverless component receives only the exact permissions it needs:
 - **`RateLimitPerIp`:** Blocks IPs exceeding `500` requests per 5 minutes.
 - **`AWSManagedRulesCommonRuleSet`:** Protects against common OWASP exploits and bad bots.
 
-{{% notice info %}}
 **Cost-Aware Default:** `EnableWaf` defaults to `"false"` so the stack stays within the AWS Free Tier. Flip it on for security demos by passing `-EnableWaf "true"` to `configure-google-auth.ps1`.
-{{% /notice %}}
 
 ## 3. CloudWatch Dashboard & 6 Alarms
 
@@ -59,31 +57,47 @@ Six automated **CloudWatch Alarms** publish straight to **`AlertSnsTopic`**:
 | `MatchFunctionErrorsAlarm` | Lambda `Errors >= 3` | 1 × 5 minutes |
 | `AnalyticsDlqAlarm` | SQS DLQ `ApproximateNumberOfMessagesVisible >= 1` | 1 × 5 minutes |
 
+![Amazon CloudWatch Dashboard - ZombieSlayer-Ops-Dashboard](/images/5-Workshop/console/cloudwatch-dashboard.png)
+
+*Live **`ZombieSlayer-Ops-Dashboard`** displaying all 6 real-time widgets: API Gateway requests/errors, latency, Lambda errors, Lambda duration, DynamoDB consumed capacity, and SQS/DLQ depth.*
+
+![Amazon CloudWatch - 6 Operational Alarms (All OK)](/images/5-Workshop/console/cloudwatch-alarms-6.png)
+
+*All 6 CloudWatch Alarms active and reporting **`OK`** state on the AWS Console.*
+
 ## 4. Cost Control with AWS Budgets
 
 To prevent surprise bills, `MonthlyFreeTierBudget` (`zombie-slayer-backend-monthly-budget`) monitors monthly spend against a **$5 USD** limit and notifies `AlertSnsTopic` on two triggers:
 - **ACTUAL spend > 80%** ($4.00)
 - **FORECASTED spend > 100%** ($5.00)
 
-## 5. Infrastructure Deployment Cost Estimation (`ap-southeast-1`)
+![AWS Budgets - $5 Monthly Budget](/images/5-Workshop/console/aws-budgets.png)
 
-Below is the estimated monthly cost of running all **16 active AWS serverless services** in **Zombie Slayer** (`ap-southeast-1`, Singapore), comparing a **Demo / Student scale (< 500 MAU, Free Tier)** with a **small-to-mid Production scale (~10,000 MAU, ~2M API requests/month, ~50 GB WebGL egress, ~200 MB telemetry/month after the initial 12-month Free Tier)**:
+*Live AWS Budgets dashboard showing `zombie-slayer-backend-monthly-budget` ($5.00 limit, **$0.00** used, `Healthy` / `OK` status).*
 
-| Service Category | AWS Service & Configuration | Demo / Student (< 500 MAU) | Production (~10,000 MAU) | Pricing Basis |
+## 5. AWS Pricing Calculator Cost Estimation (`ap-southeast-1`)
+
+Below is the actual **AWS Pricing Calculator** workload estimate (`Zombie-Slayer-Serverless-10K-MAU`, generated **December 24, 2026**, Region `ap-southeast-1` Singapore, before discounts and Always Free Tier deductions) alongside the **Demo / Student (< 500 MAU)** scale:
+
+![AWS Pricing Calculator Workload Estimate - Zombie Slayer 10K MAU](/images/5-Workshop/5.5-Policy/pricing-calculator-10k-mau.png)
+
+*AWS Pricing Calculator (`Before discount rates as of December 24, 2026`) showing **$10.13 USD/month** across 16 usage lines for ~10,000 MAU before subtracting Always Free allowances.*
+
+| Service Category | AWS Service & Configuration | Demo / Student (< 500 MAU) | Production (~10,000 MAU, Calculator) | Pricing Basis / Free Tier Note |
 |---|---|---:|---:|---|
-| **Compute** | **AWS Lambda** (11 functions, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 | Always Free: 1M requests + 400,000 GB-s/month |
-| **API Layer** | **API Gateway HTTP API v2** (JWT Authorizer, throttling) | $0.00 – $0.10 | ~$2.00 | $1.00 / 1M requests (12-mo Free Tier: 1M/mo) |
-| **Database** | **Amazon DynamoDB** (5 `PAY_PER_REQUEST` tables, 2 GSIs, 1h TTL) | $0.00 | ~$1.75 | Always Free: 25 GB; est. ~3M reads / 1M writes |
-| **Identity** | **Amazon Cognito** (`ESSENTIALS`, Google IdP, OTP) | $0.00 | $0.00 | Always Free up to 10,000 MAUs ($0.015/MAU after) |
-| **Storage & CDN** | **Amazon S3** (3 buckets) + **2 CloudFront Distributions** (OAC) | $0.00 – $0.05 | ~$0.05 | CloudFront Always Free: 1 TB egress + 10M HTTP req/mo |
-| **Live Ops & Queue** | **EventBridge Scheduler** + **SQS** (`AnalyticsQueue` + DLQ) | $0.00 | $0.00 | Always Free: 14M schedules/mo & 1M SQS req/mo |
-| **Analytics Lake** | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 | NDJSON w/ 90-day S3 expiry; ~50–100 SQL queries |
-| **Monitoring & Budgets** | **CloudWatch** (Dashboard, 6 Alarms, Logs) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 | Always Free: 3 dashboards, 10 alarms, 5 GB logs, 2 budgets |
-| **Security & IaC** | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 | Included at no extra charge |
-| **Edge Protection *(opt.)*** | **AWS WAFv2** (`EnableWaf=false` default) | $0.00 | $0.00 *(+$6.00 if enabled)* | `EnableWaf=true`: $5 Web ACL + $1 rule + $0.60/1M req |
-| **Estimated Total / mo** | **Default config (WAFv2 disabled)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** | *(~$12.20 – $16.00/mo with WAFv2 enabled)* |
+| **Compute** | **AWS Lambda** (11 functions, 256 MB, x86, 2M req × 200 ms) | $0.00 | **$2.07** | Gross list price *(Always Free: 1M req + 400,000 GB-s/mo)* |
+| **API Layer** | **API Gateway HTTP API v2** (JWT, throttling, 2M req) | $0.00 – $0.10 | **$2.50** | $1.25 / 1M req in `ap-southeast-1` *(12-mo Free Tier: 1M/mo)* |
+| **Database** | **Amazon DynamoDB** (5 `PAY_PER_REQUEST` tables, 1 GB, 3M R / 1M W) | $0.00 | **$0.92** | Always Free: 25 GB storage; on-demand read/write |
+| **Identity** | **Amazon Cognito** (`ESSENTIALS`, Google IdP, OTP, ~10K MAU) | $0.00 | **$0.02** | Always Free up to 10,000 MAUs ($0.015/MAU after; tested at 10,001) |
+| **Storage & CDN** | **Amazon S3** (1 GB Standard, PUT/GET) + **2 CloudFront CDNs** (OAC) | $0.00 – $0.05 | **$0.11** | CloudFront 50 GB / 1M req = **$0.00** *(Always Free: 1 TB + 10M req/mo)* |
+| **Live Ops & Queue** | **EventBridge Scheduler** + **SQS** (`AnalyticsQueue` + DLQ, 500K req) | $0.00 | **$0.20** | Gross SQS price *(Always Free: 1M SQS req & 14M schedules/mo)* |
+| **Analytics Lake** | **Data Firehose** (~0.2 GB Direct PUT) + **Glue** + **Athena** (100 q × 10 MB) | $0.00 | **$0.01** | Firehose **$0.01** + Athena **$0.00** + Glue free (< 1M objects) |
+| **Monitoring & Budgets** | **CloudWatch** (1 Dashboard, 6 Alarms, 1 GB logs) + **SNS** + **Budgets** | $0.00 | **$4.30** | Gross list price *(Always Free: 3 dashboards, 10 alarms, 5 GB logs, 2 budgets)* |
+| **Security & IaC** | **AWS IAM** + **CloudFormation / SAM** | $0.00 | **$0.00** | Included at no extra charge |
+| **Edge Protection *(opt.)*** | **AWS WAFv2** (`EnableWaf=false` default) | $0.00 | **$0.00** *(+$6–$8 if enabled)* | Disabled by default to keep cost minimal |
+| **Estimated Total / mo** | **AWS Pricing Calculator (`Before discounts`, WAFv2 off)** | **~$0.00 – $0.15** | **$10.13** | *(Actual net bill lower after Always Free Tier credits)* |
 
-*(Note: Actual billing scales with active player traffic, CloudFront egress beyond 1 TB/month, bytes scanned by Athena queries, and whether `EnableWaf=true` is activated. Because the entire stack is 100% serverless, idle compute and database costs drop close to **$0/month**.)*
+*(Note: Because the stack is 100% serverless, idle compute and database costs drop close to **$0/month**, and dev/demo spending is guarded by a **$5/month AWS Budget** alert.)*
 
 ## 6. AWS Well-Architected Framework Review (5 Pillars)
 
@@ -108,5 +122,5 @@ Below is a practical self-assessment of **Zombie Slayer** against the five core 
 - **Scaling & Trade-offs:** Lambda (256 MB) and DynamoDB `PAY_PER_REQUEST` auto-scale on demand, while API Gateway throttling (`40` burst / `20` req/s) protects the demo budget. For high concurrent player launches, raise throttling limits, benchmark Lambda memory/duration tuning (e.g., AWS Lambda Power Tuning), and consider provisioned concurrency on latency-critical endpoints like `AuthFunction` if cold starts become noticeable.
 
 ### Cost Optimization
-- **Current Practice:** Serverless pay-per-use architecture drives idle compute and database costs to **$0/month** (`~$0.00 – $0.60/mo` at demo scale, `~$6.20 – $10.00/mo` estimated at ~10,000 MAU — see Section 5 above). Uses DynamoDB `PAY_PER_REQUEST`, 1-hour TTL on ephemeral match sessions, 90-day S3 Lifecycle expiry on analytics logs, `EnableWaf=false` default, and a **$5/month AWS Budget** alert (80% actual / 100% forecasted).
+- **Current Practice:** Serverless pay-per-use architecture drives idle compute and database costs to **$0/month** (`~$0.00 – $0.15/mo` at demo scale, **`$10.13/mo`** gross in AWS Pricing Calculator at ~10,000 MAU — see Section 5 above). Uses DynamoDB `PAY_PER_REQUEST`, 1-hour TTL on ephemeral match sessions, 90-day S3 Lifecycle expiry on analytics logs, `EnableWaf=false` default, and a **$5/month AWS Budget** alert (80% actual / 100% forecasted).
 - **Next Steps at Scale:** Convert Athena datasets from NDJSON to compressed **Parquet/Gzip** to cut storage and query scan costs, enforce CloudWatch Log Group retention limits, and evaluate DynamoDB Provisioned Capacity with auto-scaling once traffic becomes steady and predictable.

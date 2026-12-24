@@ -38,6 +38,10 @@ Amazon Athena  (WorkGroup: zombie-slayer-backend-analytics)
 - **Fault Isolation:** Transient Firehose throttling or downstream errors trigger partial batch retries via `ReportBatchItemFailures`.
 - **Zero Silent Data Loss:** Messages failing 3 times move to `AnalyticsDLQ` (14-day retention) and immediately trigger `AnalyticsDlqAlarm` via CloudWatch + SNS.
 
+![Amazon SQS AnalyticsQueue and AnalyticsDLQ](/images/5-Workshop/console/sqs-queues.png)
+
+*Live AWS Console screenshot verifying both `AnalyticsQueue` and `AnalyticsDLQ` with SSE-SQS encryption enabled and zero stuck messages.*
+
 ## 2. Tracked Event Schema (`game_events`)
 
 The Glue external table reads NDJSON records using `org.openx.data.jsonserde.JsonSerDe` with columns:
@@ -95,6 +99,4 @@ GROUP BY weapon_name
 ORDER BY equip_count DESC;
 ```
 
-{{% notice tip %}}
 Because Athena charges per terabyte scanned and `AnalyticsDataBucket` automatically expires raw events after 90 days via S3 Lifecycle rules, hobby/student projects pay virtually **$0/month** while retaining full SQL analytics power.
-{{% /notice %}}

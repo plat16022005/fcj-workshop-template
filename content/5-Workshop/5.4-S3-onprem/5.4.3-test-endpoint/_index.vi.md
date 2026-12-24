@@ -38,6 +38,10 @@ Amazon Athena  (WorkGroup: zombie-slayer-backend-analytics)
 - **Cô lập lỗi:** Khi Firehose bị giới hạn tốc độ tạm thời, `ReportBatchItemFailures` giúp Lambda chỉ thử lại đúng bản ghi bị lỗi.
 - **Không mất dữ liệu âm thầm:** Bản ghi lỗi sau 3 lần thử sẽ chuyển vào `AnalyticsDLQ` (giữ 14 ngày) và lập tức kích hoạt `AnalyticsDlqAlarm` qua CloudWatch + SNS.
 
+![Amazon SQS AnalyticsQueue và AnalyticsDLQ](/images/5-Workshop/console/sqs-queues.png)
+
+*Ảnh chụp AWS Console xác nhận cả hai hàng đợi `AnalyticsQueue` và `AnalyticsDLQ` được mã hóa SSE-SQS và không có thông điệp tồn đọng.*
+
 ## 2. Schema sự kiện (`game_events`)
 
 Bảng external của AWS Glue đọc dữ liệu NDJSON bằng `org.openx.data.jsonserde.JsonSerDe` với các cột:
@@ -95,6 +99,4 @@ GROUP BY weapon_name
 ORDER BY equip_count DESC;
 ```
 
-{{% notice tip %}}
 Athena tính phí theo dung lượng dữ liệu quét (per TB) và `AnalyticsDataBucket` tự xóa log thô sau 90 ngày nhờ S3 Lifecycle, giúp chi phí phân tích cho đồ án/sinh viên gần như bằng **$0/tháng**.
-{{% /notice %}}

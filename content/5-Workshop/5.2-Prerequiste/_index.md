@@ -86,6 +86,4 @@ To allow players to sign in with Google via Amazon Cognito Managed Login:
      - `https://zombie-slayer-auth-<ACCOUNT_ID>.auth.ap-southeast-1.amazoncognito.com/oauth2/idpresponse`
 4. Keep your generated Client ID (`<GOOGLE_CLIENT_ID>`) and Client Secret (`<GOOGLE_CLIENT_SECRET>`) ready to pass to `configure-google-auth.ps1` after deploying the SAM stack.
 
-{{% notice info %}}
 You can deploy the entire backend **without** Google OAuth first by leaving `GoogleClientId` and `GoogleClientSecret` empty. The `HasGoogleOAuth` CloudFormation condition skips creating `GoogleIdentityProvider` until credentials are supplied.
-{{% /notice %}}

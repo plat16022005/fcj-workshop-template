@@ -20,6 +20,10 @@ pre: " <b> 5.4.1. </b> "
 | `GET /auth/oauth-config` | Tells Unity WebGL whether Google OAuth is enabled + Cognito Hosted UI domain & client ID |
 | `POST /auth/google/exchange` | Exchanges Authorization Code + PKCE `code_verifier` for Cognito JWTs |
 
+![Amazon API Gateway HTTP API v2 Routes and Authorizer](/images/5-Workshop/console/apigateway-routes.png)
+
+*Live AWS Console screenshot of API Gateway HTTP API `zombie-slayer-backend (jquukmqknb)` showing configured routes and attached JWT authorizer on protected endpoints like `GET /leaderboard`.*
+
 ## 2. Guarding the `PreSignUp` Trigger for Federated Logins
 
 Native email sign-ups are auto-confirmed so players can jump straight into the game. However, federated **Google** logins invoke the same `PreSignUp` Lambda with a different `triggerSource` (`PreSignUp_ExternalProvider`). Setting `autoConfirmUser` unconditionally causes Cognito to reject Google sign-ins.
@@ -55,3 +59,7 @@ Players who forget their password use the integrated OTP reset modal inside `Sta
 1. Enter email → Unity calls `POST /auth/forgot-password` (Cognito emails a 6-digit OTP code).
 2. Enter OTP code + new password → Unity calls `POST /auth/confirm-forgot-password`.
 3. Immediately sign in with the updated password.
+
+![Amazon Cognito Google Identity Provider Configuration](/images/5-Workshop/console/cognito-google-idp.png)
+
+*Live AWS Console screenshot of Amazon Cognito User Pool showing the linked Google OAuth 2.0 Identity Provider (`openid email profile`) and attribute mappings (`email`, `name`, `username`).*

@@ -86,6 +86,4 @@ zombie-slayer/
      - `https://zombie-slayer-auth-<ACCOUNT_ID>.auth.ap-southeast-1.amazoncognito.com/oauth2/idpresponse`
 4. Lưu lại Client ID (`<GOOGLE_CLIENT_ID>`) và Client Secret (`<GOOGLE_CLIENT_SECRET>`) để truyền vào script `configure-google-auth.ps1` sau khi triển khai SAM stack.
 
-{{% notice info %}}
 Bạn hoàn toàn có thể triển khai backend **trước** khi có Google OAuth bằng cách để trống `GoogleClientId` và `GoogleClientSecret`. Điều kiện `HasGoogleOAuth` trong CloudFormation sẽ tự bỏ qua tài nguyên `GoogleIdentityProvider` cho tới khi bạn cung cấp đủ thông tin.
-{{% /notice %}}

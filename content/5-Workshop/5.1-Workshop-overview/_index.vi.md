@@ -54,11 +54,9 @@ Stack `zombie-slayer-backend` giải quyết toàn bộ các bài toán trên b�
 
 ## Ước tính chi phí vận hành
 
-- **Quy mô Demo / Đồ án (< 500 MAU, Free Tier):** **`~$0.00 – $0.60 / tháng`** (được kiểm soát bằng cảnh báo AWS Budgets $5/tháng).
-- **Quy mô Production (~10.000 MAU, chưa bật WAFv2):** **`~$6.20 – $10.00 / tháng`** *(+~$6.00/tháng nếu bật `EnableWaf=true`)*.
+- **Quy mô Demo / Đồ án (< 500 MAU, Free Tier):** **`~$0.00 – $0.15 / tháng`** (được kiểm soát bằng cảnh báo AWS Budgets $5/tháng).
+- **Quy mô Production (~10.000 MAU, AWS Pricing Calculator `Before discounts`):** **`$10.13 / tháng`** *(tắt WAFv2; thực trả thấp hơn sau khi trừ Always Free Tier, hoặc +~$6–$8/tháng nếu bật `EnableWaf=true`)*.
 
 Xem bảng phân tích chi phí chi tiết từng dịch vụ tại mục [5.5. Bảo mật, IAM, Giám sát & Kiểm soát Chi phí](../5.5-policy/).
 
-{{% notice tip %}}
 Toàn bộ hàm Lambda, bảng DynamoDB, hàng đợi SQS và S3 bucket đều được khai báo gọn trong một file `aws-backend/template.yaml`. Bạn có thể triển khai hoặc cập nhật cả hệ thống dưới hai phút bằng lệnh `sam build` và `sam deploy`.
-{{% /notice %}}

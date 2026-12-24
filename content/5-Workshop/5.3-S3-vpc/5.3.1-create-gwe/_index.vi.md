@@ -32,9 +32,7 @@ Conditions:
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
 ```
 
-{{% notice tip %}}
 Sử dụng `!If [HasGoogleOAuth, [COGNITO, !Ref GoogleIdentityProvider], [COGNITO]]` cho thuộc tính `SupportedIdentityProviders` giúp tránh lỗi validation của CloudFormation khi triển khai chưa có Google OAuth và ngăn trùng lặp giá trị `COGNITO`.
-{{% /notice %}}
 
 ## 2. Cấu hình chung cho AWS Lambda
 
@@ -69,6 +67,10 @@ Riêng `AnalyticsProcessorFunction` ghi đè `Timeout: 30` để xử lý thoả
   - `WeeklyScoreIndex` (`weeklyKey` / `weeklyScore`)
 - `QuestsTable` (`PK: userId`) — Tiến độ nhiệm vụ hằng ngày, chuỗi điểm danh và trạng thái nhận thưởng.
 
+![Amazon DynamoDB - 5 bảng On-Demand đang hoạt động](/images/5-Workshop/console/dynamodb-tables-5.png)
+
+*Ảnh chụp AWS Console xác nhận đủ 5 bảng DynamoDB On-Demand ở trạng thái `Active` (`LeaderboardTable` có 2 GSI, `MatchSessionsTable`, `QuestsTable`, `UsernamesTable`, `UsersTable`).*
+
 ### Lớp Xử lý Serverless (11 hàm Lambda)
 | Hàm | Handler | Xác thực | Chức năng |
 |---|---|---|---|
@@ -83,6 +85,10 @@ Riêng `AnalyticsProcessorFunction` ghi đè `Timeout: 30` để xử lý thoả
 | `SchedulerFunction` | `src/scheduler.handler` | EventBridge | Reset hằng ngày & thưởng vàng Top 3 hàng tuần |
 | `AnalyticsIngestFunction` | `src/analytics.ingestHandler` | JWT | Nhận sự kiện gameplay và đẩy vào hàng đợi SQS |
 | `AnalyticsProcessorFunction` | `src/analytics.processHandler` | SQS Batch | Đẩy lô sự kiện sang Data Firehose có báo lỗi từng phần |
+
+![AWS Lambda - 11 hàm Node.js 20.x](/images/5-Workshop/console/lambda-functions-11.png)
+
+*Ảnh chụp AWS Console xác nhận đủ 11 hàm AWS Lambda Node.js 20.x được triển khai từ `aws-backend/template.yaml`.*
 
 ### Lớp Lưu trữ, CDN, Phân tích & Giám sát
 - `RemoteConfigBucket` + `RemoteConfigOAC` + `RemoteConfigCDN`

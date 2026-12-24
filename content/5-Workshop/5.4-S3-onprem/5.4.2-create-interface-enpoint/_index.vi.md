@@ -28,9 +28,7 @@ Thay vào đó, mọi trận đấu đều đi qua luồng hai bước xác th�
                          • Đánh dấu phiên đã kết thúc (chống replay attack)
 ```
 
-{{% notice info %}}
 **Không cần dọn rác thủ công:** Bật `TimeToLiveSpecification` trên thuộc tính `ttl` của DynamoDB đảm bảo các phiên chơi bị bỏ dở hoặc mất kết nối tự động biến mất sau 1 giờ mà không tốn dung lượng hay cần cron job dọn dẹp.
-{{% /notice %}}
 
 ## 2. API Hồ sơ, Cửa hàng, Bảng xếp hạng & Nhiệm vụ
 

@@ -100,3 +100,7 @@ Các Output quan trọng do stack tạo ra:
 | `OpsDashboardName` | `ZombieSlayer-Ops-Dashboard` |
 
 Cập nhật `ApiBaseUrl`, `UserPoolId`, `UserPoolClientId`, `AwsRegion` và `RemoteConfigUrl` vào cấu hình `AwsConfig` trong Unity để bản build WebGL kết nối trực tiếp tới stack vừa triển khai.
+
+![AWS CloudFormation Stack zombie-slayer-backend Outputs](/images/5-Workshop/console/cloudformation-stack-outputs.png)
+
+*Ảnh chụp AWS Console của stack `zombie-slayer-backend` (`UPDATE_COMPLETE`) hiển thị đầy đủ 16 Output được sinh tự động.*

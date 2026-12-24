@@ -20,6 +20,10 @@ pre: " <b> 5.4.1. </b> "
 | `GET /auth/oauth-config` | Trả cấu hình Google OAuth, Cognito Hosted UI domain và client ID cho WebGL |
 | `POST /auth/google/exchange` | Đổi Authorization Code + PKCE `code_verifier` lấy JWT của Cognito |
 
+![Amazon API Gateway HTTP API v2 Routes và Authorizer](/images/5-Workshop/console/apigateway-routes.png)
+
+*Ảnh chụp AWS Console của API Gateway HTTP API `zombie-slayer-backend (jquukmqknb)` hiển thị danh sách routes và JWT authorizer gắn trên endpoint bảo vệ như `GET /leaderboard`.*
+
 ## 2. Chặn trigger `PreSignUp` cho tài khoản liên kết Google
 
 Tài khoản đăng ký trực tiếp bằng email được tự động xác nhận để người chơi vào game ngay. Tuy nhiên, khi đăng nhập bằng **Google**, Cognito vẫn gọi cùng hàm `PreSignUp` với `triggerSource` là `PreSignUp_ExternalProvider`. Nếu luôn gán `autoConfirmUser = true`, Cognito sẽ từ chối luồng đăng nhập liên kết.
@@ -55,3 +59,7 @@ Người chơi quên mật khẩu sử dụng trực tiếp hộp thoại OTP ng
 1. Nhập email → Unity gọi `POST /auth/forgot-password` (Cognito gửi mã OTP 6 chữ số qua email).
 2. Nhập mã OTP + mật khẩu mới → Unity gọi `POST /auth/confirm-forgot-password`.
 3. Đăng nhập lại ngay bằng mật khẩu mới.
+
+![Amazon Cognito cấu hình Google Identity Provider](/images/5-Workshop/console/cognito-google-idp.png)
+
+*Ảnh chụp AWS Console của Amazon Cognito User Pool hiển thị Google OAuth 2.0 Identity Provider (`openid email profile`) và bảng ánh xạ thuộc tính (`email`, `name`, `username`).*

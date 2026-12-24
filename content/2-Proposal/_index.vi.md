@@ -67,23 +67,23 @@ Toàn bộ lưu lượng từ trình duyệt người chơi được tách rõ t
 - *Tháng 3 (30/11 – 31/12/2026)*: Hoàn thiện Google OAuth PKCE, OTP, chống hack phiên đấu, pipeline SQS/Firehose/Glue/Athena, CloudWatch/SNS/Budgets, phát hành bản `v1.4`, viết 3 bài Blog và hoàn tất báo cáo FCAJ.
 
 ### 6. Ước tính ngân sách
-Dưới đây là bảng ước tính chi phí triển khai **16 dịch vụ AWS serverless** (`ap-southeast-1`, Singapore) ở hai mức quy mô: **Demo / Đồ án (< 500 MAU, Free Tier)** và **Production quy mô vừa (~10.000 MAU, ~2M API req, ~50 GB WebGL egress, ~200 MB telemetry/tháng sau 12 tháng đầu)**:
+Dưới đây là kết quả dự toán từ **AWS Pricing Calculator** (`Zombie-Slayer-Serverless-10K-MAU`, ngày **24/12/2026**, `ap-southeast-1` Singapore, đơn giá gốc chưa trừ Always Free Tier) ở hai quy mô — **Demo / Đồ án (< 500 MAU)** và **Production (~10.000 MAU)**:
 
-| Hạng mục | Dịch vụ AWS | Demo / Đồ án (< 500 MAU) | Production (~10.000 MAU) |
+| Hạng mục | Dịch vụ AWS | Demo / Đồ án (< 500 MAU) | Production (~10.000 MAU, Calculator) |
 |---|---|---:|---:|
-| Tính toán | **AWS Lambda** (11 hàm, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 |
-| Cổng API | **API Gateway HTTP API v2** (JWT, throttling) | $0.00 – $0.10 | ~$2.00 |
-| Cơ sở dữ liệu | **Amazon DynamoDB** (5 bảng `PAY_PER_REQUEST`, 2 GSI, TTL 1h) | $0.00 | ~$1.75 |
-| Định danh | **Amazon Cognito** (`ESSENTIALS`, Google OAuth PKCE, OTP) | $0.00 | $0.00 |
-| Lưu trữ & Phân phối | **Amazon S3** (3 bucket) + **2 CloudFront CDN** (OAC) | $0.00 – $0.05 | ~$0.05 |
-| Lịch & Hàng đợi | **EventBridge Scheduler** + **SQS (+ DLQ)** | $0.00 | $0.00 |
-| Phân tích dữ liệu | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 |
-| Giám sát & Ngân sách | **CloudWatch** (Dashboard, 6 Alarms) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 |
-| Bảo mật & IaC | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 |
-| Bảo vệ biên *(tùy chọn)* | **AWS WAFv2** (`EnableWaf=false` mặc định) | $0.00 | $0.00 *(+$6.00 nếu bật)* |
-| **Tổng ước tính / tháng** | **Cấu hình mặc định (chưa bật WAFv2)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** |
+| Tính toán | **AWS Lambda** (11 hàm, 256 MB, x86, 2M req × 200 ms) | $0.00 | **$2.07** |
+| Cổng API | **API Gateway HTTP API v2** (JWT, throttling, 2M req) | $0.00 – $0.10 | **$2.50** |
+| Cơ sở dữ liệu | **Amazon DynamoDB** (5 bảng `PAY_PER_REQUEST`, 1 GB, 3M R / 1M W) | $0.00 | **$0.92** |
+| Định danh | **Amazon Cognito** (`ESSENTIALS`, Google OAuth PKCE, OTP) | $0.00 | **$0.02** |
+| Lưu trữ & Phân phối | **Amazon S3** (1 GB) + **2 CloudFront CDN** (50 GB, 1M req — Free Tier) | $0.00 – $0.05 | **$0.11** |
+| Lịch & Hàng đợi | **EventBridge Scheduler** + **SQS (+ DLQ, 500K req)** | $0.00 | **$0.20** |
+| Phân tích dữ liệu | **Data Firehose** (~0.2 GB) + **AWS Glue** + **Amazon Athena** (100 q) | $0.00 | **$0.01** |
+| Giám sát & Ngân sách | **CloudWatch** (1 Dashboard, 6 Alarms, 1 GB log) + **SNS** + **Budgets** | $0.00 | **$4.30** |
+| Bảo mật & IaC | **AWS IAM** + **CloudFormation / SAM** | $0.00 | **$0.00** |
+| Bảo vệ biên *(tùy chọn)* | **AWS WAFv2** (`EnableWaf=false` mặc định) | $0.00 | **$0.00** *(+$6–$8 nếu bật)* |
+| **Tổng ước tính / tháng** | **AWS Pricing Calculator (`Before discounts`, tắt WAFv2)** | **~$0.00 – $0.15** | **$10.13** |
 
-*(Lưu ý: Chi phí tăng giảm theo lượng người chơi thực tế, băng thông CloudFront vượt 1 TB/tháng, dung lượng dữ liệu Athena quét và tùy chọn `EnableWaf=true` — nếu bật WAFv2 tổng chi phí Production khoảng **~$12.20 – $16.00/tháng**. Hệ thống luôn được bảo vệ bằng cảnh báo **AWS Budgets $5/tháng**.)*
+*(Lưu ý: Hóa đơn thực tế thấp hơn sau khi trừ hạn mức Always Free Tier của Lambda, SQS, CloudWatch và CloudFront. Xem ảnh chụp minh chứng tại [5.5. Bảo mật, IAM, Giám sát & Kiểm soát Chi phí](../5-workshop/5.5-policy/). Hệ thống demo được giám sát bởi cảnh báo **AWS Budgets $5/tháng**.)*
 
 ### 7. Đánh giá rủi ro
 *Ma trận rủi ro*

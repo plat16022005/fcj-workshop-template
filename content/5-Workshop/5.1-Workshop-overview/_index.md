@@ -54,11 +54,9 @@ The `zombie-slayer-backend` stack addresses every challenge above with managed, 
 
 ## Estimated Operating Cost
 
-- **Demo / Student scale (< 500 MAU, Free Tier):** **`~$0.00 – $0.60 / month`** (guarded by a $5/month AWS Budget alert).
-- **Production scale (~10,000 MAU, WAFv2 disabled):** **`~$6.20 – $10.00 / month`** *(+~$6.00/month if `EnableWaf=true` is enabled)*.
+- **Demo / Student scale (< 500 MAU, Free Tier):** **`~$0.00 – $0.15 / month`** (guarded by a $5/month AWS Budget alert).
+- **Production scale (~10,000 MAU, AWS Pricing Calculator `Before discounts`):** **`$10.13 / month`** *(WAFv2 disabled; lower after Always Free Tier allowances, or +~$6–$8/mo if `EnableWaf=true`)*.
 
 See the full service-by-service cost breakdown in [5.5. Security, IAM, Monitoring & Cost Control](../5.5-policy/).
 
-{{% notice tip %}}
 All Lambda functions, DynamoDB tables, queues, and S3 buckets are defined in a single `aws-backend/template.yaml` file. You can deploy or update the entire backend in under two minutes with `sam build` and `sam deploy`.
-{{% /notice %}}

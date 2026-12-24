@@ -10,9 +10,7 @@ pre: " <b> 5. </b> "
 
 Chào mừng bạn đến với bài báo cáo workshop thực hành mô tả toàn bộ quá trình thiết kế kiến trúc, triển khai, bảo mật, phân tích dữ liệu và phân phối bản build WebGL của **Zombie Slayer** — tựa game bắn súng sinh tồn 2D xây dựng bằng Unity, vận hành trên **hệ thống backend AWS 100% serverless** được định nghĩa bằng Infrastructure as Code với **AWS SAM**.
 
-{{% notice info %}}
 **Bản triển khai thực tế (Live):** Bản build Unity WebGL (`v1.4`) đang được phân phối qua Amazon CloudFront tại [https://d2w4ndgmfgugaz.cloudfront.net](https://d2w4ndgmfgugaz.cloudfront.net), kết nối với stack `zombie-slayer-backend` tại Region `ap-southeast-1` (Singapore).
-{{% /notice %}}
 
 ## Những gì bạn sẽ xây dựng & tìm hiểu
 

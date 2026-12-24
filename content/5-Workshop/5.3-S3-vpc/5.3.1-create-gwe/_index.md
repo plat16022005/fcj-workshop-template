@@ -32,9 +32,7 @@ Conditions:
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
 ```
 
-{{% notice tip %}}
 Using `!If [HasGoogleOAuth, [COGNITO, !Ref GoogleIdentityProvider], [COGNITO]]` on `SupportedIdentityProviders` avoids CloudFormation validation errors when deploying without Google OAuth credentials and prevents duplicate `COGNITO` entries.
-{{% /notice %}}
 
 ## 2. Global Lambda Runtime Settings
 
@@ -69,6 +67,10 @@ Globals:
   - `WeeklyScoreIndex` (`weeklyKey` / `weeklyScore`)
 - `QuestsTable` (`PK: userId`) — Daily quest progress, check-in streaks, and reward claim status.
 
+![Amazon DynamoDB - 5 Active On-Demand Tables](/images/5-Workshop/console/dynamodb-tables-5.png)
+
+*Live AWS Console screenshot verifying all 5 `Active` On-Demand DynamoDB tables (`LeaderboardTable` with 2 GSIs, `MatchSessionsTable`, `QuestsTable`, `UsernamesTable`, `UsersTable`).*
+
 ### Serverless Compute (11 Lambda Functions)
 | Function | Handler | Auth | Purpose |
 |---|---|---|---|
@@ -83,6 +85,10 @@ Globals:
 | `SchedulerFunction` | `src/scheduler.handler` | EventBridge | Daily reset & weekly Top 3 gold payout |
 | `AnalyticsIngestFunction` | `src/analytics.ingestHandler` | JWT | Enqueues gameplay telemetry into SQS |
 | `AnalyticsProcessorFunction` | `src/analytics.processHandler` | SQS Batch | Sends batches to Data Firehose with partial failure reporting |
+
+![AWS Lambda - 11 Node.js 20.x Event Functions](/images/5-Workshop/console/lambda-functions-11.png)
+
+*Live AWS Console screenshot showing all 11 deployed Node.js 20.x Lambda functions created by `aws-backend/template.yaml`.*
 
 ### Storage, CDN, Analytics & Observability
 - `RemoteConfigBucket` + `RemoteConfigOAC` + `RemoteConfigCDN`

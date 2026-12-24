@@ -67,23 +67,23 @@ Player traffic is cleanly separated into three serverless flows:
 - *Month 3 (30/11 – 31/12/2026)*: Deliver Google OAuth PKCE, OTP reset, anti-cheat sessions, SQS/Firehose/Glue/Athena pipeline, CloudWatch/SNS/Budgets, WebGL `v1.4`, 3 technical blogs, and final FCAJ report.
 
 ### 6. Budget Estimation
-Below is the estimated monthly cost to deploy **Zombie Slayer's 16 serverless AWS services** (`ap-southeast-1`, Singapore) across two scales: **Demo / Student (< 500 MAU, Free Tier)** and **Production (~10,000 MAU, ~2M API req, ~50 GB WebGL egress, ~200 MB telemetry/month after the initial 12-month Free Tier)**:
+Below is the **AWS Pricing Calculator** estimate (`Zombie-Slayer-Serverless-10K-MAU`, **December 24, 2026**, `ap-southeast-1` Singapore, gross before Always Free allowances) across two scales — **Demo / Student (< 500 MAU)** and **Production (~10,000 MAU)**:
 
-| Category | AWS Service | Demo / Student (< 500 MAU) | Production (~10,000 MAU) |
+| Category | AWS Service | Demo / Student (< 500 MAU) | Production (~10,000 MAU, Calculator) |
 |---|---|---:|---:|
-| Compute | **AWS Lambda** (11 functions, 256 MB, Node.js 20) | $0.00 | ~$0.40 – $1.20 |
-| API Layer | **API Gateway HTTP API v2** (JWT, throttling) | $0.00 – $0.10 | ~$2.00 |
-| Database | **Amazon DynamoDB** (5 `PAY_PER_REQUEST` tables, 2 GSIs, 1h TTL) | $0.00 | ~$1.75 |
-| Identity | **Amazon Cognito** (`ESSENTIALS`, Google OAuth PKCE, OTP) | $0.00 | $0.00 |
-| Storage & CDN | **Amazon S3** (3 buckets) + **2 CloudFront CDNs** (OAC) | $0.00 – $0.05 | ~$0.05 |
-| Live Ops & Queue | **EventBridge Scheduler** + **SQS (+ DLQ)** | $0.00 | $0.00 |
-| Analytics Lake | **Data Firehose** + **AWS Glue** + **Amazon Athena** | $0.00 – $0.25 | ~$0.50 – $1.50 |
-| Monitoring & Budgets | **CloudWatch** (Dashboard, 6 Alarms) + **SNS** + **Budgets** | $0.00 – $0.20 | ~$1.50 – $3.50 |
-| Security & IaC | **AWS IAM** + **CloudFormation / SAM** | $0.00 | $0.00 |
-| Edge Protection *(opt.)* | **AWS WAFv2** (`EnableWaf=false` default) | $0.00 | $0.00 *(+$6.00 if enabled)* |
-| **Estimated Total / mo** | **Default config (WAFv2 disabled)** | **~$0.00 – $0.60** | **~$6.20 – $10.00** |
+| Compute | **AWS Lambda** (11 functions, 256 MB, x86, 2M req × 200 ms) | $0.00 | **$2.07** |
+| API Layer | **API Gateway HTTP API v2** (JWT, throttling, 2M req) | $0.00 – $0.10 | **$2.50** |
+| Database | **Amazon DynamoDB** (5 `PAY_PER_REQUEST` tables, 1 GB, 3M R / 1M W) | $0.00 | **$0.92** |
+| Identity | **Amazon Cognito** (`ESSENTIALS`, Google OAuth PKCE, OTP) | $0.00 | **$0.02** |
+| Storage & CDN | **Amazon S3** (1 GB) + **2 CloudFront CDNs** (50 GB, 1M req — Free Tier) | $0.00 – $0.05 | **$0.11** |
+| Live Ops & Queue | **EventBridge Scheduler** + **SQS (+ DLQ, 500K req)** | $0.00 | **$0.20** |
+| Analytics Lake | **Data Firehose** (~0.2 GB) + **AWS Glue** + **Amazon Athena** (100 q) | $0.00 | **$0.01** |
+| Monitoring & Budgets | **CloudWatch** (1 Dashboard, 6 Alarms, 1 GB logs) + **SNS** + **Budgets** | $0.00 | **$4.30** |
+| Security & IaC | **AWS IAM** + **CloudFormation / SAM** | $0.00 | **$0.00** |
+| Edge Protection *(opt.)* | **AWS WAFv2** (`EnableWaf=false` default) | $0.00 | **$0.00** *(+$6–$8 if enabled)* |
+| **Estimated Total / mo** | **AWS Pricing Calculator (`Before discounts`, WAFv2 off)** | **~$0.00 – $0.15** | **$10.13** |
 
-*(Note: Actual cost scales with active players, CloudFront transfer beyond 1 TB/month, Athena bytes scanned, and optional `EnableWaf=true` — enabling WAFv2 brings Production to **~$12.20 – $16.00/month**. Dev/demo spending is guarded by a **$5/month AWS Budget** alert.)*
+*(Note: Actual net billing is lower after Always Free Tier allowances on Lambda, SQS, CloudWatch, and CloudFront. See the screenshot and full breakdown in [5.5. Security, IAM, Monitoring & Cost Control](../5-workshop/5.5-policy/). Dev/demo spending is guarded by a **$5/month AWS Budget** alert.)*
 
 ### 7. Risk Assessment
 *Risk Matrix*

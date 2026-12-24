@@ -19,6 +19,18 @@ Thông tin bản phát hành **`v1.4`** (`Build/WebGL/`, ~54.9 MB, 0 lỗi):
 - Đường dẫn chơi trực tiếp: [https://d2w4ndgmfgugaz.cloudfront.net](https://d2w4ndgmfgugaz.cloudfront.net)
 - Đã kiểm tra thực tế trả về `HTTP 200` và `productVersion: "1.4"` trực tiếp từ CloudFront.
 
+![Zombie Slayer Live WebGL Game trên CloudFront](/images/5-Workshop/console/live-game-webgl.jpg)
+
+*Giao diện game **Zombie Slayer** Unity WebGL chạy trực tiếp trên trình duyệt qua CloudFront (`https://d2w4ndgmfgugaz.cloudfront.net`) với đăng nhập Email/Mật khẩu, Quên mật khẩu OTP và Đăng nhập bằng Google.*
+
+![Amazon S3 - 3 Bucket Private tại ap-southeast-1](/images/5-Workshop/console/s3-buckets-3.png)
+
+*Ảnh chụp AWS Console xác nhận đủ 3 S3 bucket riêng tư (`analyticsdatabucket`, `remoteconfigbucket`, `webglbucket`) tại `ap-southeast-1`.*
+
+![Amazon CloudFront - 2 Distributions đang hoạt động](/images/5-Workshop/console/cloudfront-distributions-2.png)
+
+*Ảnh chụp AWS Console xác nhận cả 2 CloudFront Distribution (`d2w4ndgmfgugaz.cloudfront.net` cho WebGL và `dvye6y3rdjtas.cloudfront.net` cho Remote Config) đều ở trạng thái `Enabled`.*
+
 ## 2. Tự động triển khai WebGL (`deploy-webgl.ps1`)
 
 Thay vì tải file thủ công lên S3 Console và xóa cache bằng tay, script `aws-backend/deploy-webgl.ps1` tự đọc Output từ CloudFormation, đồng bộ thư mục `Build/WebGL/` lên `WebGLBucket` và tạo invalidation trên CloudFront:
@@ -50,6 +62,4 @@ cd D:\zombie-slayer\aws-backend
 
 Script tải `game-config.json` với `Content-Type: application/json` lên `RemoteConfigBucket` và xóa cache đường dẫn `/game-config.json` trên `RemoteConfigCDN`.
 
-{{% notice tip %}}
 **Bài học kinh nghiệm thực tế:** Luôn khởi tạo giá trị `maxHp` mặc định an toàn trên script/prefab kẻ địch trước khi ghi đè từ Remote Config. Trước đó trên WebGL, việc chưa khởi tạo `maxHp` khiến giá trị HP bị về 0 khi cấu hình tải sớm, làm cả 5 kỹ năng mất tác dụng. Khởi tạo phòng thủ đã khắc phục triệt để lỗi này.
-{{% /notice %}}
